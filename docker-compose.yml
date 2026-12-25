@@ -15,6 +15,27 @@ services:
       - hamburburbox-data:/data
       - ./logs:/app/logs
 
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: hamburburbox
+    network_mode: "service:web"
+    depends_on:
+      - web
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?Run ./setup.sh and enter a Tailscale auth key}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_AUTH_ONCE: "true"
+      TS_HOSTNAME: hamburburbox
+    volumes:
+      - hamburburbox-tailscale:/var/lib/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+
   discord:
     build: .
     profiles: ["discord"]
@@ -32,3 +53,4 @@ services:
 
 volumes:
   hamburburbox-data:
+  hamburburbox-tailscale:
