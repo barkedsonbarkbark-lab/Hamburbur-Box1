@@ -118,7 +118,7 @@ docker compose exec tailscale tailscale funnel --bg --yes 8080
 docker compose exec tailscale tailscale funnel status
 ```
 
-The setup script sets `COOKIE_SECURE=1`. Use a strong account password, keep admin credentials private, and back up the persistent data volume.
+The setup script sets `COOKIE_SECURE=1` and attempts to set `PUBLIC_BASE_URL` from the Funnel status output. Use a strong account password, keep admin credentials private, and back up the persistent data volume.
 
 To start without the setup prompt, create `.env` from `.env.example` and create a private `.env.tailscale` file containing `TS_AUTHKEY=your-key`, then run:
 
