@@ -118,7 +118,7 @@ function updatePreview() {
         $('forgeValidation').className = hasRoot ? 'validation valid' : 'validation muted';
         $('forgeSize').textContent = `${(new TextEncoder().encode($('forgeJson').value).length / 1024).toFixed(1)} KB`;
         $('sceneCount').textContent = entries.length ? `${entries.length} parts in scene` : 'Empty scene';
-        return document;
+        return hasRoot ? document : null;
     } catch (error) {
         $('forgeValidation').textContent = error instanceof SyntaxError ? `Invalid JSON: ${error.message}` : error.message;
         $('forgeValidation').className = 'validation invalid';
