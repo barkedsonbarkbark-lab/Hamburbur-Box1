@@ -109,9 +109,9 @@ Run the setup script on Ubuntu/Debian with Docker Engine and the Docker Compose 
 chmod +x setup.sh && ./setup.sh
 ```
 
-It securely prompts for a Tailscale auth key (input is hidden), stores it in the local `.env` file with restricted permissions, and starts the web app plus a Tailscale sidecar. The web app is reachable at `http://<Tailscale-IP>:8080` from devices on the same tailnet. Create an auth key at https://login.tailscale.com/admin/settings/keys. Keep `.env` private; never commit or share the key.
+It securely prompts for a Tailscale auth key (input is hidden), stores it in a separate `.env.tailscale` file with restricted permissions, and starts the web app plus a Tailscale sidecar. The web app is reachable at `http://<Tailscale-IP>:8080` from devices on the same tailnet. Create an auth key at https://login.tailscale.com/admin/settings/keys. Keep `.env` and `.env.tailscale` private; never commit or share the key.
 
-To start without the setup prompt, create `.env` from `.env.example`, set `TS_AUTHKEY`, and run:
+To start without the setup prompt, create `.env` from `.env.example` and create a private `.env.tailscale` file containing `TS_AUTHKEY=your-key`, then run:
 
 ```sh
 docker compose up -d --build
