@@ -40,12 +40,12 @@ function childEntries(node) {
     const result = [];
     if (Array.isArray(node?.children)) {
         node.children.forEach((entry, index) => {
-            if (entry && typeof entry === "object") result.push({ node: entry.item || entry, pathPart: "c", index, wrapped: !!entry.item });
+            if (entry && typeof entry === "object") result.push({ node: entry.item || entry, pathPart: "c", type: "children", index, wrapped: !!entry.item });
         });
     }
     if (Array.isArray(node?.stuckChildren)) {
         node.stuckChildren.forEach((entry, index) => {
-            if (entry && typeof entry === "object" && entry.item) result.push({ node: entry.item, pathPart: "s", index, wrapped: true });
+            if (entry && typeof entry === "object" && entry.item) result.push({ node: entry.item, pathPart: "s", type: "stuckChildren", index, wrapped: true });
         });
     }
     return result;
@@ -160,11 +160,11 @@ export function createForgeEditor({ onChange, preview }) {
         return entriesFor(documentValue).find(entry => entry.path === selectedPath) || null;
     }
 
-    function choose(path, focus = false) {
+    function choose(path, focus = false, syncPreview = true) {
         selectedPath = path;
         renderHierarchy();
         renderProperties();
-        preview?.select?.(path);
+        if (syncPreview) preview?.select?.(path);
         if (focus) $("forgeCatalogSearch")?.focus();
     }
 
@@ -328,7 +328,9 @@ export function createForgeEditor({ onChange, preview }) {
         const document = JSON.parse(JSON.stringify(documentValue));
         if (entry.depth === 0) {
             const slot = rootSlot(document);
-            slot?.set(null);
+            if (document.itemID && !document.rootItem && !document.item && !Array.isArray(document.documents)) {
+                for (const key of ["itemID", "jsonData", "stashPos", "children", "stuckChildren", "grabPos", "grabRot", "state", "ammo", "isBlueprint", "scaleModifier", "colorHue", "colorSaturation", "jellyStrength", "customState"]) delete document[key];
+            } else slot?.set(null);
             if (document.rootItem === null) delete document.rootItem;
             if (document.item === null) delete document.item;
             if (Array.isArray(document.documents)) {
@@ -385,7 +387,7 @@ export function createForgeEditor({ onChange, preview }) {
         renderHierarchy();
         renderProperties();
         preview?.setOnSelect?.(path => {
-            if (path) choose(path);
+            if (path) choose(path, false, false);
         });
         preview?.setOnChange?.((updatedDocument, path, node) => {
             if (!path || !node) return;
@@ -421,6 +423,8 @@ export function createForgeEditor({ onChange, preview }) {
         select.replaceChildren(new Option("All categories", ""));
         CATEGORIES.forEach(category => select.append(new Option(category, category)));
         renderCatalog();
+        renderHierarchy();
+        renderProperties();
     }
 
     $("forgeCatalogSearch").addEventListener("input", renderCatalog);
