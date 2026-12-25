@@ -15,4 +15,5 @@ android-app/local.properties
 android-app/signing/
 out/
 .DS_Store
-\n.env.tailscale\n
+
+.env.tailscale
