@@ -377,7 +377,7 @@ $('downloadForgeButton').onclick = () => {
     } catch (error) { toast(error.message, true); }
 };
 $('newForgeButton').onclick = () => { state.buildId = null; $('forgeFile').value = ''; $('forgeJson').value = '{}'; $('forgeTitle').value = 'Untitled invention'; $('forgeDescription').value = ''; $('forgeTags').value = ''; $('forgeVisibility').value = 'private'; updatePreview(); toast('New build started. Choose an item and set the root.'); };
-$('frameSceneButton').onclick = () => state.preview?.reset();
+$('frameSceneButton').onclick = () => state.preview?.frameAll?.();
 $('resetSceneButton').onclick = () => state.preview?.reset();
 $('refreshWorkshopButton').onclick = loadWorkshop;
 $('discoverTab').onclick = () => { state.workshopMode = 'discover'; $('discoverTab').classList.add('active'); $('myWorkshopTab').classList.remove('active'); loadWorkshop(); };
