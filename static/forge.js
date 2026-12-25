@@ -442,8 +442,8 @@ export function createForgeEditor({ onChange, preview }) {
     $("forgeModeMove").addEventListener("click", () => preview?.setMode?.("translate"));
     $("forgeModeRotate").addEventListener("click", () => preview?.setMode?.("rotate"));
     $("forgeModeScale").addEventListener("click", () => preview?.setMode?.("scale"));
-    $("forgeFrameButton").addEventListener("click", () => preview?.frameAll?.());
-    $("forgeResetViewButton").addEventListener("click", () => preview?.reset?.());
+    $("frameSceneButton").addEventListener("click", () => preview?.frameAll?.());
+    $("resetSceneButton").addEventListener("click", () => preview?.reset?.());
     $("forgeCatalogList").addEventListener("keydown", event => {
         if (event.key === "Enter" && event.target.dataset.itemId) {
             selectCatalog(event.target.dataset.itemId);
