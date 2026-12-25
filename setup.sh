@@ -18,7 +18,7 @@ fi
 chmod 600 .env
 
 echo "Create a Tailscale auth key at https://login.tailscale.com/admin/settings/keys"
-echo "Use a reusable key if you want this container to reconnect after it is recreated."
+echo "Use a reusable key if this container must recover after its persistent volume is lost."
 printf "Tailscale auth key: "
 IFS= read -r -s TS_AUTHKEY
 printf "\n"
@@ -32,19 +32,50 @@ printf 'TS_AUTHKEY=%s\n' "$TS_AUTHKEY" > .env.tailscale
 unset TS_AUTHKEY
 chmod 600 .env.tailscale
 
+if grep -q '^COOKIE_SECURE=' .env; then
+  sed -i 's/^COOKIE_SECURE=.*/COOKIE_SECURE=1/' .env
+else
+  printf 'COOKIE_SECURE=1\n' >> .env
+fi
+
 mkdir -p logs
+docker compose config --quiet
+
 echo "Building and starting HamburburBox + Tailscale..."
 docker compose up -d --build
 
+echo "Waiting for Tailscale to authenticate..."
+connected=0
+for attempt in $(seq 1 30); do
+  if docker compose exec -T tailscale tailscale status >/dev/null 2>&1; then
+    connected=1
+    break
+  fi
+  sleep 2
+done
+
+if [[ "$connected" -ne 1 ]]; then
+  echo "Tailscale did not become ready. Check: docker compose logs tailscale"
+  exit 1
+fi
+
 echo
-echo "Container status:"
-docker compose ps
+echo "Enabling public HTTPS Funnel on the HamburburBox web service..."
+if docker compose exec -T tailscale tailscale funnel --bg --yes 8080; then
+  echo
+  docker compose exec -T tailscale tailscale funnel status || true
+else
+  echo "Funnel was not enabled automatically."
+  echo "Check MagicDNS, HTTPS certificates, and the Funnel node attribute in your Tailscale admin policy."
+  echo "Then run: docker compose exec tailscale tailscale funnel --bg --yes 8080"
+fi
+
 echo
-echo "Waiting for Tailscale to connect..."
-sleep 5
+echo "Tailscale device status:"
 docker compose exec -T tailscale tailscale status || true
 echo
-echo "HamburburBox is available on your tailnet at:"
-docker compose exec -T tailscale tailscale ip -4 2>/dev/null | sed 's/$/:8080/' || true
+echo "Tailnet-only IP:"
+docker compose exec -T tailscale tailscale ip -4 || true
 echo
-echo "Open http://<Tailscale-IP>:8080 from a device on your tailnet."
+echo "Funnel exposes the app publicly over HTTPS. Copy the https://...ts.net URL shown by 'tailscale funnel status'."
+echo "For safety, sign in with a strong password and do not share admin credentials."
