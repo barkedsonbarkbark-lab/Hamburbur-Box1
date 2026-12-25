@@ -264,61 +264,61 @@ async function openBuild(id) {
 async function loadCourier() {
     if (!state.user) return;
     try {
-        const [builds, orders] = await Promise.all([
-            api('/api/inventions?mine=1&limit=60'),
-            api('/api/courier/orders')
-        ]);
-        const select = $('courierInvention');
-        const previous = select.value;
-        select.replaceChildren();
-        const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Choose one of your builds'; select.append(placeholder);
-        for (const build of builds.inventions) {
-            const option = document.createElement('option'); option.value = build.id; option.textContent = build.title; select.append(option);
+        const result = await api('/api/courier/deliveries');
+        const host = $('courierOrders');
+        host.replaceChildren();
+        if (!result.deliveries.length) {
+            host.innerHTML = '<div class="empty-state">No deliveries sent yet.</div>';
+            return;
         }
-        if (previous) select.value = previous;
-        $('courierOrders').replaceChildren();
-        if (!orders.orders.length) $('courierOrders').innerHTML = '<div class="empty-state">No courier packages yet.</div>';
-        for (const order of orders.orders) {
-            const row = document.createElement('div'); row.className = 'order-row';
+        for (const delivery of result.deliveries) {
+            const row = document.createElement('div');
+            row.className = 'order-row';
             const info = document.createElement('div');
-            const title = document.createElement('b'); title.textContent = order.title;
-            const detail = document.createElement('small'); detail.textContent = `To ${order.recipient_name} · ${new Date(order.created_at).toLocaleString()}`;
-            info.append(title, detail);
-            const status = document.createElement('span'); status.className = `order-status${order.status === 'claimed' ? ' claimed' : ''}`; status.textContent = order.status;
-            row.append(info, status); $('courierOrders').append(row);
+            const title = document.createElement('b');
+            title.textContent = delivery.file_name;
+            const detail = document.createElement('small');
+            detail.textContent = `To ${delivery.recipient_name} · room ${delivery.target_room} · return ${delivery.return_room}`;
+            const stage = document.createElement('small');
+            stage.textContent = delivery.stage || delivery.status;
+            info.append(title, detail, stage);
+            const status = document.createElement('span');
+            status.className = `order-status${delivery.status === 'spawned' || delivery.status === 'completed' ? ' claimed' : ''}`;
+            status.textContent = delivery.status;
+            row.append(info, status);
+            host.append(row);
         }
     } catch (error) { toast(error.message, true); }
 }
 
 async function createCourier() {
-    const inventionId = $('courierInvention').value;
+    const file = $('courierFile').files?.[0];
     const recipient = $('courierRecipient').value.trim();
-    if (!inventionId) return toast('Choose one of your builds first.', true);
-    if (recipient.length < 2) return toast('Enter the recipient’s full in-game name.', true);
-    try {
-        const result = await api('/api/courier/orders', { method: 'POST', body: JSON.stringify({ inventionId, recipient }) });
-        state.courierPin = result.pin;
-        $('courierPin').textContent = result.pin;
-        $('courierOrderId').textContent = result.order.id;
-        state.courierOrderId = result.order.id;
-        $('courierPinCard').hidden = false;
-        toast('Courier package created. Share the PIN privately.');
-        loadCourier();
-    } catch (error) { toast(error.message, true); }
-}
+    const roomCode = $('courierRoom').value.trim();
+    if (!file) return toast('Choose an invention .json file first.', true);
+    if (!file.name.toLowerCase().endsWith('.json')) return toast('Courier only accepts .json files.', true);
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) return toast('The JSON file must be between 1 byte and 5 MiB.', true);
+    if (recipient.length < 2) return toast('Enter the recipient’s exact in-game name.', true);
+    if (!roomCode) return toast('Enter the target room code.', true);
+    if (!$('courierConsent').checked) return toast('Confirm the recipient has agreed to the delivery.', true);
 
-async function claimCourier() {
-    const orderId = $('claimOrderId').value.trim();
-    const pin = $('claimPin').value.trim();
-    const gameName = $('claimGameName').value.trim();
-    if (!orderId || pin.length !== 4 || !gameName) return toast('Enter the package ID, four-digit PIN and exact in-game name.', true);
+    const data = new FormData();
+    data.append('invention', file);
+    data.append('recipient', recipient);
+    data.append('roomCode', roomCode);
+    data.append('returnRoom', 'BURGERBOT');
+    data.append('confirmed', '1');
+    const button = $('createCourierButton');
+    button.disabled = true;
     try {
-        const result = await api('/api/courier/claim', { method: 'POST', body: JSON.stringify({ orderId, pin, gameName }) });
-        setForgeDocument(result.document, result.title, { visibility: 'private' });
-        toast('Package claimed in HamburburBox and opened in Forge. This does not confirm an in-game spawn.');
-        $('claimPin').value = '';
+        const result = await api('/api/courier/deliveries', { method: 'POST', body: data });
+        $('courierDeliveryStatus').hidden = false;
+        $('courierDeliveryStatus').textContent = `Request ${result.delivery.id} is queued. It is waiting for a connected in-game courier client.`;
+        $('courierFile').value = '';
+        toast('Delivery request queued.');
         loadCourier();
     } catch (error) { toast(error.message, true); }
+    finally { button.disabled = false; }
 }
 
 function appendChat(role, text) {
@@ -385,10 +385,7 @@ let searchTimer;
 $('workshopSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadWorkshop, 300); });
 $('workshopSearch').addEventListener('keydown', event => { if (event.key === 'Enter') loadWorkshop(); });
 $('createCourierButton').onclick = createCourier;
-$('claimCourierButton').onclick = claimCourier;
 $('refreshCourierButton').onclick = loadCourier;
-$('copyCourierPin').onclick = async () => { if (!state.courierPin) return; await navigator.clipboard.writeText(state.courierPin); toast('PIN copied.'); };
-$('copyCourierOrderId').onclick = async () => { if (!state.courierOrderId) return; await navigator.clipboard.writeText(state.courierOrderId); toast('Package ID copied.'); };
 $('chatForm').addEventListener('submit', sendChat);
 $('generateDiscordCode').onclick = generateDiscordCode;
 
