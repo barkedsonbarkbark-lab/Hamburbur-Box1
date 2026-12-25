@@ -11,6 +11,12 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-1}
     ports:
       - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     volumes:
       - hamburburbox-data:/data
       - ./logs:/app/logs
@@ -19,7 +25,8 @@ services:
     image: tailscale/tailscale:stable
     network_mode: "service:web"
     depends_on:
-      - web
+      web:
+        condition: service_healthy
     restart: unless-stopped
     env_file: .env.tailscale
     environment:
