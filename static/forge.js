@@ -415,11 +415,12 @@ export function createForgeEditor({ onChange, preview }) {
             const stream = new Blob([binary]).stream().pipeThrough(new DecompressionStream("gzip"));
             const text = await new Response(stream).text();
             catalog = text.split(/\r?\n/).map(line => {
-                const separator = line.indexOf("|");
-                if (separator <= 0) return null;
-                const id = line.slice(0, separator).trim();
-                const name = line.slice(separator + 1).trim();
-                return id && name ? { id, name, category: categoryFor(id, name) } : null;
+                const id = line.trim();
+                if (!/^item_[a-z0-9_]+$/.test(id)) return null;
+                const name = id.replace(/^item_/, "").split("_").map(part =>
+                    part ? part[0].toUpperCase() + part.slice(1) : ""
+                ).join(" ");
+                return { id, name, category: categoryFor(id, name) };
             }).filter(Boolean);
         } catch (_) {
             catalog = [
