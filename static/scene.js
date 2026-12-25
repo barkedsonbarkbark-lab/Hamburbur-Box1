@@ -220,8 +220,10 @@ export function createPreview(container) {
             mesh.receiveShadow = true;
         }
         mesh.userData.path = path;
-        if (mesh.isMesh) materialsByPath.set(path, mesh.material);
-        else mesh.traverse(object => { if (object.isMesh && !materialsByPath.has(path)) materialsByPath.set(path, object.material); });
+        mesh.traverse(object => {
+            object.userData.path = path;
+            if (object.isMesh && !materialsByPath.has(path)) materialsByPath.set(path, object.material);
+        });
         group.add(mesh);
 
         const children = childNodes(node);
@@ -234,7 +236,7 @@ export function createPreview(container) {
     function clear() {
         if (transform) transform.detach();
         while (rootGroup.children.length) {
-            const child = rootGroup.children.pop();
+            const child = rootGroup.children[0];
             rootGroup.remove(child);
             disposeTree(child);
         }
@@ -272,7 +274,6 @@ export function createPreview(container) {
         emptyOverlay?.remove();
         emptyOverlay = null;
         if (!entries.length) {
-            emptyOverlay = document?.createElement ? null : document;
             const overlay = globalThis.document.createElement('div');
             overlay.className = 'scene-empty';
             overlay.innerHTML = '<div class="scene-empty-mark">□</div><b>Nothing in the scene yet</b><span>Choose an item from the catalogue and set it as the root.</span>';
