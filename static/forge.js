@@ -373,10 +373,10 @@ export function createForgeEditor({ onChange, preview }) {
             if (key) node[key] = Math.round(num);
         }
         const copy = JSON.parse(JSON.stringify(documentValue));
-        const target = getAtPath(copy, entry.path)?.node;
+        const target = getAtPath(copy, entry.path);
         if (target) {
-            if (property === "position") target.edge.pos = [get("forgePositionX"), get("forgePositionY"), get("forgePositionZ")];
-            else if (property === "rotation") target.edge.rot = rotationQuaternion(get("forgeRotationX"), get("forgeRotationY"), get("forgeRotationZ"));
+            if (property === "position" && target.edge) target.edge.pos = [get("forgePositionX"), get("forgePositionY"), get("forgePositionZ")];
+            else if (property === "rotation" && target.edge) target.edge.rot = rotationQuaternion(get("forgeRotationX"), get("forgeRotationY"), get("forgeRotationZ"));
             else {
                 const key = ({ scale: "scaleModifier", hue: "colorHue", saturation: "colorSaturation", state: "state", ammo: "ammo" })[property];
                 if (key) target.node[key] = Math.round(num);
