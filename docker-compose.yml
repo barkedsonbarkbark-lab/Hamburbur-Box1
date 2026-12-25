@@ -22,8 +22,8 @@ services:
     depends_on:
       - web
     restart: unless-stopped
+    env_file: .env.tailscale
     environment:
-      TS_AUTHKEY: ${TS_AUTHKEY:?Run ./setup.sh and enter a Tailscale auth key}
       TS_STATE_DIR: /var/lib/tailscale
       TS_USERSPACE: "false"
       TS_AUTH_ONCE: "true"
