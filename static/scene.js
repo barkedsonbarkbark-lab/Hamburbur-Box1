@@ -221,7 +221,7 @@ export function createPreview(container) {
         const children = childNodes(node);
         children.forEach((child, childIndex) => {
             const childPath = `${path}/s/${child.index}`;
-            addNode(child.node, childPath, depth + 1, group, childChildIndex(childIndex, child.index), child.edge);
+            addNode(child.node, childPath, depth + 1, group, child.index, child.edge);
         });
     }
 
