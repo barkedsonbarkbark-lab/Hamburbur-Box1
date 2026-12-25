@@ -76,3 +76,14 @@
 .forge-item-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#121a15}
 .forge-item-icon>span{position:relative;z-index:1;font-size:17px}
 .forge-item-icon img:not([hidden])~span{display:none}
+
+.forge-contents-group{display:grid;gap:9px}
+.forge-contents-list{display:grid;gap:5px}
+.forge-content-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid #334239;border-radius:7px;background:#111a14;color:#d9e3da;font-size:10px}
+.forge-content-row span{min-width:0;overflow-wrap:anywhere}
+.forge-content-remove{flex:0 0 auto;background:transparent;border:0;color:#d19a8f;font-size:9px;cursor:pointer}
+.forge-content-remove:hover{color:#ffb6a8;text-decoration:underline}
+.forge-contents-empty,.forge-contents-note{color:#89998d;font-size:9px;line-height:1.55}
+.forge-contents-note{margin:0}
+.forge-item-icon img:not([hidden])~span{display:none}
+.forge-item-icon img[hidden]~span{display:grid}
