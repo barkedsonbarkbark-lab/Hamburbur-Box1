@@ -1,6 +1,6 @@
 # HamburburBox
 
-An independent Animal Company invention platform with a Forge JSON editor/preview, community Workshop, remix and revision history, protected Courier claims, optional Discord slash-command helper, and a live `/logs` dashboard.
+An Animal Company invention platform with a Forge JSON editor/preview, community Workshop, remix and revision history, a Courier request queue, optional Discord slash-command helper, and a live `/logs` dashboard.
 
 ## Quick start on Windows 10/11
 
@@ -32,12 +32,12 @@ The 3D scene uses generic shapes to visualize the hierarchy. It is not a game-mo
 - Ownership checks on edits and deletes.
 
 ### Courier
-- Create a package from one of your saved builds for a named in-game recipient.
-- Generate a four-digit PIN using digits 1–4 and store only its password hash.
-- Require the recipient to sign in, match the supplied game display name and claim once.
-- Return the original invention JSON and record the claim.
+- Upload an original `.json` invention file, enter a recipient's in-game name and target room code, then queue a delivery request.
+- Set the return room to `BURGERBOT`.
+- Validate the JSON before it is stored and retain the original invention structure.
+- Show the request's queued status in the Courier history.
 
-**Important:** this release implements the web order and claim workflow, not an actual in-game courier. It does not join Photon rooms, verify a player's game account, or spawn items in Animal Company. The native adapter is documented under `native/README.md` and needs implementation and real-headset testing.
+**Important:** this is the web request queue only. The current native `.so` does not yet poll the queue, join the target room, wait up to two minutes, spawn the invention or return to `BURGERBOT`. Those game-side steps require the native adapter and private-room headset testing.
 
 ### Discord Helper
 - Optional Discord bot started automatically by the desktop launcher when a token is configured.
