@@ -111,6 +111,22 @@ def init_db() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_courier_owner_created
                 ON courier_orders(owner_id, created_at DESC);
+            CREATE TABLE IF NOT EXISTS courier_deliveries (
+                id TEXT PRIMARY KEY,
+                owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                file_name TEXT NOT NULL,
+                recipient_name TEXT NOT NULL,
+                target_room TEXT NOT NULL,
+                return_room TEXT NOT NULL DEFAULT 'BURGERBOT',
+                content TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'queued',
+                stage TEXT NOT NULL DEFAULT 'Waiting for an in-game courier client',
+                error_message TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_courier_deliveries_owner_created
+                ON courier_deliveries(owner_id, created_at DESC);
             CREATE TABLE IF NOT EXISTS courier_attempts (
                 order_id TEXT NOT NULL REFERENCES courier_orders(id) ON DELETE CASCADE,
                 actor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
