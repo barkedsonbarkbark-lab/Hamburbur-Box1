@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101713">
 <title>HamburburBox</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css">\n<link rel="stylesheet" href="/static/forge.css">
 </head>
 <body>
 <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -44,26 +44,96 @@
   </nav>
 
   <section id="forgePanel" class="tab-panel">
-    <div class="section-heading"><div><div class="eyebrow">01 / CREATE</div><h2>Forge</h2><p>Import a game invention or an editor workspace and inspect its structure.</p></div><div class="heading-actions"><button id="newForgeButton" class="button button-secondary">New import</button><button id="saveForgeButton" class="button button-primary">Save build</button></div></div>
+    <div class="section-heading forge-page-heading">
+      <div><div class="eyebrow">01 / BUILD</div><h2>Forge</h2><p>Choose parts, build the hierarchy and adjust their placement.</p></div>
+      <div class="heading-actions"><button id="newForgeButton" class="button button-secondary">New build</button><button id="downloadForgeButton" class="button button-secondary">Download JSON</button><button id="saveForgeButton" class="button button-primary">Save build <span>→</span></button></div>
+    </div>
     <div class="forge-layout">
       <aside class="panel forge-controls">
-        <div class="panel-title"><span>BUILD FILE</span><span class="tiny-tag">JSON</span></div>
+        <div class="panel-title"><span>ITEM CATALOGUE</span><span id="forgeCatalogCount" class="muted">Loading…</span></div>
+        <input id="forgeCatalogSearch" class="forge-catalog-search" type="search" placeholder="Search by name or item ID…" autocomplete="off">
+        <select id="forgeCatalogCategory" class="forge-category-select"><option value="">All categories</option></select>
+        <div id="forgeCatalogList" class="forge-catalog-list"><div class="empty-state">Loading item catalogue…</div></div>
+        <div id="forgeCatalogMore" class="forge-catalog-more" hidden></div>
+        <div class="forge-catalog-selection" id="forgeCatalogSelection">Choose an item</div>
+        <div class="forge-part-actions">
+          <button id="forgeSetRootButton" class="button button-primary" disabled>Set root</button>
+          <button id="forgeAddChildButton" class="button button-secondary" disabled>Add child</button>
+          <button id="forgeDeleteNodeButton" class="button button-quiet" disabled>Delete part</button>
+        </div>
+        <div class="forge-divider"></div>
+        <div class="panel-title"><span>BUILD DETAILS</span><span class="tiny-tag">JSON</span></div>
         <input id="forgeFile" type="file" accept=".json,application/json" hidden>
-        <button id="importForgeButton" class="upload-drop"><span class="upload-icon">↑</span><b>Import invention</b><small>Goop invention or workspace JSON · max 5 MiB</small></button>
-        <div class="field-stack"><label>Build title<input id="forgeTitle" maxlength="80" placeholder="Untitled invention"></label><label>Description<textarea id="forgeDescription" rows="3" maxlength="1200" placeholder="What does this build do?"></textarea></label><label>Tags <small>up to 5, separated by commas</small><input id="forgeTags" placeholder="vehicle, robot, tool"></label><label>Visibility<select id="forgeVisibility"><option value="private">Private · only me</option><option value="unlisted">Unlisted · link only</option><option value="public">Public · Workshop</option></select></label></div>
+        <button id="importForgeButton" class="upload-drop"><span class="upload-icon">↑</span><b>Import .json</b><small>Game invention or workspace · max 5 MiB</small></button>
+        <div class="field-stack">
+          <label>Build title<input id="forgeTitle" maxlength="80" placeholder="Untitled invention"></label>
+          <label>Description<textarea id="forgeDescription" rows="2" maxlength="1200" placeholder="What does this build do?"></textarea></label>
+          <label>Tags<input id="forgeTags" placeholder="vehicle, robot, tool"></label>
+          <label>Visibility<select id="forgeVisibility"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
+        </div>
         <div class="forge-meta"><span id="forgeValidation" class="validation muted">No file loaded</span><span id="forgeSize">0 KB</span></div>
         <button id="validateForgeButton" class="button button-secondary full">Validate JSON</button>
-        <div class="hint-card"><b>Compatible formats</b><p>Game invention JSON with an <code>itemID</code> root, <code>rootItem</code>, or a workspace with <code>documents[].root</code>.</p></div>
       </aside>
-      <section class="panel viewport-panel">
-        <div class="viewport-toolbar"><div><b>Scene preview</b><span id="sceneCount">No item loaded</span></div><div class="viewport-tools"><button id="frameSceneButton" title="Frame scene">⌗</button><button id="resetSceneButton" title="Reset view">↺</button></div></div>
-        <div id="sceneViewport" class="scene-viewport"><div class="scene-empty"><div class="empty-glyph">◇</div><b>Your scene goes here</b><span>Import a supported invention JSON to preview its item hierarchy.</span></div></div>
-        <div class="viewport-footer"><span><i class="dot dot-green"></i> Structural preview</span><span>Drag to orbit · Scroll to zoom</span></div>
-        <div class="hierarchy-wrap"><div class="panel-title"><span>HIERARCHY</span><span id="hierarchyCount" class="muted">0 items</span></div><div id="hierarchyTree" class="hierarchy-tree"><span class="muted">Nothing selected</span></div></div>
+
+      <section class="panel viewport-panel forge-viewport-panel">
+        <div class="viewport-toolbar forge-viewport-toolbar">
+          <div><b>Scene</b><span id="sceneCount">No item loaded</span></div>
+          <div class="viewport-tools forge-scene-tools">
+            <button id="forgeModeMove" type="button" title="Move selected part">Move</button>
+            <button id="forgeModeRotate" type="button" title="Rotate selected part">Rotate</button>
+            <button id="forgeModeScale" type="button" title="Scale selected part">Scale</button>
+            <button id="frameSceneButton" type="button" title="Frame the full build">Frame</button>
+            <button id="resetSceneButton" type="button" title="Reset camera">Reset view</button>
+          </div>
+        </div>
+        <div id="sceneViewport" class="scene-viewport"><div class="scene-empty"><b>Nothing in the scene yet</b><span>Choose an item and set it as the root.</span></div></div>
+        <div class="viewport-footer"><span><i class="dot dot-green"></i> 3D scene</span><span>Drag to orbit · Scroll to zoom · Select a part to edit</span></div>
+        <div class="hierarchy-wrap forge-hierarchy-wrap">
+          <div class="panel-title"><span>HIERARCHY</span><span id="hierarchyCount" class="muted">0 parts</span></div>
+          <div id="hierarchyTree" class="hierarchy-tree"><span class="muted">No parts in this build</span></div>
+        </div>
       </section>
-      <aside class="panel source-panel"><div class="panel-title"><span>RAW JSON</span><span class="tiny-tag">EDITABLE</span></div><textarea id="forgeJson" spellcheck="false" placeholder="Import a valid invention JSON file or paste it here…"></textarea><div class="source-footer"><span>Changes are saved to your build.</span><button id="formatJsonButton" class="text-button">Format JSON</button></div></aside>
+
+      <aside class="panel source-panel forge-inspector-panel">
+        <div class="panel-title"><span>PROPERTIES</span><span class="tiny-tag">SELECTED PART</span></div>
+        <div id="forgeProperties" class="forge-properties">
+          <div class="forge-selected-name" id="forgeSelectedName">Nothing selected</div>
+          <div class="forge-selected-id" id="forgeSelectedId">Select a part in the scene or hierarchy.</div>
+          <div class="forge-property-group">
+            <h4>Position</h4>
+            <div class="forge-number-grid">
+              <label>X<input id="forgePositionX" type="number" step="0.01" data-property="position" disabled></label>
+              <label>Y<input id="forgePositionY" type="number" step="0.01" data-property="position" disabled></label>
+              <label>Z<input id="forgePositionZ" type="number" step="0.01" data-property="position" disabled></label>
+            </div>
+          </div>
+          <div class="forge-property-group">
+            <h4>Rotation <small>degrees</small></h4>
+            <div class="forge-number-grid">
+              <label>X<input id="forgeRotationX" type="number" step="1" data-property="rotation" disabled></label>
+              <label>Y<input id="forgeRotationY" type="number" step="1" data-property="rotation" disabled></label>
+              <label>Z<input id="forgeRotationZ" type="number" step="1" data-property="rotation" disabled></label>
+            </div>
+          </div>
+          <div class="forge-property-group">
+            <h4>Game values</h4>
+            <div class="forge-number-grid">
+              <label>Scale modifier<input id="forgeScaleModifier" type="number" step="1" data-property="scale" disabled></label>
+              <label>Hue<input id="forgeColorHue" type="number" step="1" data-property="hue" disabled></label>
+              <label>Saturation<input id="forgeColorSaturation" type="number" step="1" data-property="saturation" disabled></label>
+              <label>State<input id="forgeState" type="number" step="1" data-property="state" disabled></label>
+              <label>Ammo<input id="forgeAmmo" type="number" step="1" data-property="ammo" disabled></label>
+            </div>
+          </div>
+        </div>
+        <details class="forge-json-details">
+          <summary>Raw invention JSON</summary>
+          <textarea id="forgeJson" spellcheck="false" placeholder="Import a valid invention JSON or build one using the catalogue…"></textarea>
+          <div class="source-footer"><span>Advanced editing</span><button id="formatJsonButton" class="text-button">Format JSON</button></div>
+        </details>
+      </aside>
     </div>
-    <p class="notice-line">The preview currently uses generic shapes to display the item tree. Exact Animal Company models and in-game physics require the matching game model assets.</p>
+    <p class="notice-line forge-editor-note">The item browser uses the captured game item catalogue. The uploaded captures did not include the prefab model files or thumbnail folder, so the viewport uses editable 3D stand-ins until those assets are supplied.</p>
   </section>
 
   <section id="workshopPanel" class="tab-panel" hidden>
