@@ -1,7 +1,8 @@
 import { createPreview, inspectDocument } from './scene.js';
+import { createForgeEditor } from './forge.js';
 
 const $ = id => document.getElementById(id);
-const state = { user: null, authMode: 'login', tab: 'forge', buildId: null, document: null, preview: null, workshopMode: 'discover', chatHistory: [], courierPin: '' };
+const state = { user: null, authMode: 'login', tab: 'forge', buildId: null, document: null, preview: null, forgeEditor: null, workshopMode: 'discover', chatHistory: [], courierPin: '' };
 
 async function api(url, options = {}) {
     const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(options.headers || {}) } });
@@ -106,39 +107,27 @@ function parseForge() {
 
 function updatePreview() {
     try {
-        const document = parseForge();
+        const raw = $('forgeJson').value.trim();
+        const document = raw ? JSON.parse(raw) : {};
+        if (!document || typeof document !== 'object' || Array.isArray(document)) throw new Error('The JSON root must be an object.');
         state.document = document;
         const entries = state.preview?.render(document) || inspectDocument(document);
-        $('sceneCount').textContent = `${entries.length} item${entries.length === 1 ? '' : 's'} in tree`;
-        $('hierarchyCount').textContent = `${entries.length} items`;
-        $('forgeValidation').textContent = 'Valid invention structure';
-        $('forgeValidation').className = 'validation valid';
-        const tree = $('hierarchyTree');
-        tree.replaceChildren();
-        const stack = [];
-        const nodeMap = new Map();
-        for (const entry of entries) {
-            const row = document.createElement('button');
-            row.className = 'tree-node';
-            row.style.marginLeft = `${Math.min(entry.depth, 12) * 10}px`;
-            const code = document.createElement('span');
-            code.className = 'tree-id';
-            code.textContent = entry.depth === 0 ? 'ROOT' : 'ITEM';
-            const label = document.createElement('span');
-            label.textContent = entry.id;
-            row.append(code, label);
-            tree.append(row);
-            nodeMap.set(entry.path, row);
-        }
+        state.forgeEditor?.render(document);
+        const hasRoot = !!getRoot(document);
+        $('forgeValidation').textContent = hasRoot ? 'Valid invention structure' : 'Choose an item to set the root';
+        $('forgeValidation').className = hasRoot ? 'validation valid' : 'validation muted';
         $('forgeSize').textContent = `${(new TextEncoder().encode($('forgeJson').value).length / 1024).toFixed(1)} KB`;
+        $('sceneCount').textContent = entries.length ? `${entries.length} parts in scene` : 'Empty scene';
         return document;
     } catch (error) {
-        $('forgeValidation').textContent = error.message;
+        $('forgeValidation').textContent = error instanceof SyntaxError ? `Invalid JSON: ${error.message}` : error.message;
         $('forgeValidation').className = 'validation invalid';
         $('sceneCount').textContent = 'Invalid file';
         $('hierarchyCount').textContent = '—';
         $('hierarchyTree').textContent = 'The hierarchy could not be read.';
         state.document = null;
+        state.preview?.render({});
+        state.forgeEditor?.render({});
         return null;
     }
 }
@@ -375,7 +364,19 @@ $('forgeJson').addEventListener('input', () => { clearTimeout(window.forgeTimer)
 $('validateForgeButton').onclick = () => { if (updatePreview()) toast('JSON and item root look valid.'); else toast($('forgeValidation').textContent, true); };
 $('formatJsonButton').onclick = () => { try { $('forgeJson').value = JSON.stringify(JSON.parse($('forgeJson').value), null, 2); updatePreview(); } catch (error) { toast(error.message, true); } };
 $('saveForgeButton').onclick = saveForge;
-$('newForgeButton').onclick = () => { state.buildId = null; $('forgeFile').value = ''; $('forgeJson').value = ''; $('forgeTitle').value = 'Untitled invention'; $('forgeDescription').value = ''; $('forgeTags').value = ''; $('forgeVisibility').value = 'private'; $('forgeValidation').textContent = 'No file loaded'; $('forgeValidation').className = 'validation muted'; $('sceneCount').textContent = 'No item loaded'; $('hierarchyCount').textContent = '0 items'; $('hierarchyTree').textContent = 'Nothing selected'; state.preview?.destroy(); state.preview = createPreview($('sceneViewport')); };
+$('downloadForgeButton').onclick = () => {
+    try {
+        const document = parseForge();
+        const blob = new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = ($('forgeTitle').value.trim() || 'invention').replace(/[^A-Za-z0-9_-]+/g, '_') + '.json';
+        link.click();
+        URL.revokeObjectURL(url);
+    } catch (error) { toast(error.message, true); }
+};
+$('newForgeButton').onclick = () => { state.buildId = null; $('forgeFile').value = ''; $('forgeJson').value = '{}'; $('forgeTitle').value = 'Untitled invention'; $('forgeDescription').value = ''; $('forgeTags').value = ''; $('forgeVisibility').value = 'private'; updatePreview(); toast('New build started. Choose an item and set the root.'); };
 $('frameSceneButton').onclick = () => state.preview?.reset();
 $('resetSceneButton').onclick = () => state.preview?.reset();
 $('refreshWorkshopButton').onclick = loadWorkshop;
@@ -390,6 +391,16 @@ $('chatForm').addEventListener('submit', sendChat);
 $('generateDiscordCode').onclick = generateDiscordCode;
 
 state.preview = createPreview($('sceneViewport'));
+state.forgeEditor = createForgeEditor({
+    preview: state.preview,
+    onChange: (document, refresh) => {
+        $('forgeJson').value = JSON.stringify(document, null, 2);
+        state.document = document;
+        $('forgeSize').textContent = `${(new TextEncoder().encode($('forgeJson').value).length / 1024).toFixed(1)} KB`;
+        if (refresh) updatePreview();
+    }
+});
+state.forgeEditor.render({});
 refreshHealth();
 setInterval(refreshHealth, 12000);
 api('/api/me').then(result => { if (result.user) showApp(result.user); else showAuth(); }).catch(() => showAuth());
