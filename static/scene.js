@@ -23,7 +23,7 @@ function childNodes(node) {
     if (!Array.isArray(node?.stuckChildren)) return [];
     return node.stuckChildren
         .map((edge, index) => edge && edge.item && typeof edge.item === 'object'
-            ? { node: edge.item, path: `stuckChildren/${index}`, edge }
+            ? { node: edge.item, index, edge }
             : null)
         .filter(Boolean);
 }
@@ -220,8 +220,8 @@ export function createPreview(container) {
 
         const children = childNodes(node);
         children.forEach((child, childIndex) => {
-            const childPath = `${path}/s/${childIndex}`;
-            addNode(child.node, childPath, depth + 1, group, childIndex, child.edge);
+            const childPath = `${path}/s/${child.index}`;
+            addNode(child.node, childPath, depth + 1, group, childChildIndex(childIndex, child.index), child.edge);
         });
     }
 
