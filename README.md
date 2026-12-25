@@ -103,13 +103,21 @@ The native `.so` is the upstream Hamburbur.AC binary, not yet extended with a Ha
 
 ## Docker hosting
 
-Copy and review `.env.example` as `.env`, then run:
+Run the setup script on Ubuntu/Debian with Docker Engine and the Docker Compose plugin installed:
+
+```sh
+chmod +x setup.sh && ./setup.sh
+```
+
+It securely prompts for a Tailscale auth key (input is hidden), stores it in the local `.env` file with restricted permissions, and starts the web app plus a Tailscale sidecar. The web app is reachable at `http://<Tailscale-IP>:8080` from devices on the same tailnet. Create an auth key at https://login.tailscale.com/admin/settings/keys. Keep `.env` private; never commit or share the key.
+
+To start without the setup prompt, create `.env` from `.env.example`, set `TS_AUTHKEY`, and run:
 
 ```sh
 docker compose up -d --build
 ```
 
-The web service listens on port `8080`. To also run the Discord helper:
+The web service also remains published on port `8080` on the Docker host. To also run the Discord helper:
 
 ```sh
 docker compose --profile discord up -d --build
