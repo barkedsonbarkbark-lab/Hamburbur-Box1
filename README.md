@@ -11,18 +11,19 @@ An Animal Company invention platform with a Forge JSON editor/preview, community
 5. Press **Start HamburburBox**. It starts the web service and the Discord helper if `DISCORD_BOT_TOKEN` is configured.
 6. Open the dashboard at `http://127.0.0.1:8765` and create an account. Open live logs at `http://127.0.0.1:8765/logs`.
 
-The launcher includes Start, Stop, Open dashboard, Open logs, Open `.env`, process output and a test-log button. Detailed events are also appended to `logs/hamburburbox.log` and stored in the SQLite database.
+The launcher includes Start, Stop, Open dashboard, Open Funnel, Open logs, Open `.env`, process output and a test-log button. Detailed events are also appended to `logs/hamburburbox.log` and stored in the SQLite database.
 
-## Features in 0.1.0
+## Features in 0.2.0-dev
 
 ### Forge
-- Import Animal Company invention JSON and multi-invention workspace JSON.
-- Validate that a supported `itemID` root can be found before saving.
-- Edit original JSON, format it, edit title/description/tags and choose visibility.
-- Inspect a structural hierarchy and a generic 3D scene preview.
-- Preserve the original uploaded game JSON when saving, downloading and remixing.
+- Browse the 834 item IDs captured from the supplied Mikeybox editor page, with search and category filters.
+- Import game invention JSON or a multi-document workspace and keep its original JSON structure.
+- Create a root, attach child parts, select them in the hierarchy and adjust attachment position/rotation with a 3D transform gizmo.
+- Edit scale modifier, hue, saturation, state and ammo fields.
+- Edit the separate stored-inventory `children` array for supported backpack, quiver, crossbow and pouch-style containers.
+- Save builds to Workshop or download the edited JSON.
 
-The 3D scene uses generic shapes to visualize the hierarchy. It is not a game-model viewer and does not simulate Animal Company physics. Exact model rendering, transform gizmos, attachment editing and timeline actors remain future work.
+The supplied ZIPs contained the editor page, CSS and JavaScript, but not the referenced `item_thumbnails/`, exported GLB models, game attachment-frame manifests or supporting rule modules. The current Forge therefore uses primitive 3D stand-ins and links to the captured thumbnail URL when available. It does not yet reproduce Mikeybox's game-specific attachment-frame conversion, exact prefab rendering, advanced validation, timeline or full workspace tools.
 
 ### Workshop
 - Public, unlisted and private builds.
@@ -91,7 +92,7 @@ The desktop launcher has Start, Stop, Open dashboard, Open logs, Open `.env` and
 
 ## Android launcher and native build
 
-The `android-app/` folder contains the HamburburBox Android WebView launcher. It connects to a server URL entered in the app; it does not host the server on the headset.
+The `android-app/` folder contains the HamburburBox Android WebView launcher. It opens the public Funnel URL by default and lets you change the server address; it does not host the server on the headset.
 
 The GitHub Actions workflow in `.github/workflows/build.yml` builds:
 - `HamburburBox.apk`: the Android WebView launcher.
@@ -99,7 +100,7 @@ The GitHub Actions workflow in `.github/workflows/build.yml` builds:
 
 Every push to `main` runs backend/browser checks and the Android builds. Both files are uploaded as a 30-day GitHub Actions artifact. Push a version tag such as `v0.1.0` to publish a GitHub Release containing both files. Find downloads under **Actions → Build HamburburBox APK and Hamburbur.AC native library → Artifacts**, or under **Releases** after tagging.
 
-The native `.so` is the upstream Hamburbur.AC binary, not yet extended with a HamburburBox Courier client. See `native/README.md` for the native integration boundary.
+The native `.so` is still built from upstream Hamburbur.AC. It has not yet been extended with a HamburburBox Courier client. See `native/README.md` for the native integration boundary.
 
 ## Docker hosting
 
@@ -145,7 +146,7 @@ With dependencies installed:
 
 ## Current limitations
 
-- No game-specific 3D item model pack; Forge displays a structural placeholder preview.
+- The game-specific 3D model pack and Mikeybox rule/attachment manifests were not present in the supplied ZIPs, so Forge currently displays editable stand-in geometry.
 - No multiplayer live co-editing or timeline actor editor.
 - No native game-side Courier bridge yet; the claim system is web-side only.
 - No Discord moderation, bans, ban appeals or voice recording.
