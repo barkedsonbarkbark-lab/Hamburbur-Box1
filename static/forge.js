@@ -25,7 +25,13 @@ function rootSlot(document) {
     if (!document || typeof document !== "object") return null;
     if (document.rootItem && typeof document.rootItem === "object") return { node: document.rootItem, set: value => { document.rootItem = value; } };
     if (document.item && typeof document.item === "object") return { node: document.item, set: value => { document.item = value; } };
-    if (document.itemID) return { node: document, set: value => Object.assign(document, value) };
+    if (document.itemID) return {
+        node: document,
+        set: value => {
+            for (const key of ["itemID", "jsonData", "stashPos", "children", "stuckChildren", "grabPos", "grabRot", "state", "ammo", "isBlueprint", "scaleModifier", "colorHue", "colorSaturation", "jellyStrength", "customState"]) delete document[key];
+            if (value && typeof value === "object") Object.assign(document, value);
+        }
+    };
     if (Array.isArray(document.documents)) {
         const selected = document.documents.find(item => item && item.id === document.activeDocumentId) || document.documents.find(item => item && typeof item === "object");
         if (selected) {
@@ -192,6 +198,101 @@ export function createForgeEditor({ onChange, preview }) {
         }
     }
 
+    function canStoreContents(itemID) {
+        return /backpack|quiver|crossbow|ammo_pouch|grenade_launcher/.test(String(itemID || "").toLowerCase());
+    }
+
+    function inventoryDepth(item) {
+        if (!item || typeof item !== "object") return 0;
+        const children = Array.isArray(item.children) ? item.children : [];
+        if (!children.length) return 1;
+        return 1 + Math.max(...children.map(child => inventoryDepth(child?.item || child)));
+    }
+
+    function storedItemRoot(document) {
+        if (!document || typeof document !== "object" || Array.isArray(document)) return null;
+        if (document.rootItem?.itemID) return document.rootItem;
+        if (document.item?.itemID) return document.item;
+        if (document.itemID) return document;
+        if (Array.isArray(document.documents)) {
+            const selected = document.documents.find(item => item && item.id === document.activeDocumentId)
+                || document.documents.find(item => item && typeof item === "object");
+            if (selected?.root?.itemID) return selected.root;
+        }
+        return null;
+    }
+
+    function renderContents(entry) {
+        const list = $("forgeContentsList");
+        const button = $("forgeAddContentButton");
+        const note = $("forgeContentsNote");
+        if (!list || !button || !note) return;
+        list.replaceChildren();
+        const node = entry?.node;
+        const supported = !!node && canStoreContents(node.itemID);
+        button.disabled = !supported;
+        note.textContent = !node ? "Select an item to inspect its stored contents."
+            : !supported ? "This item is not a supported storage container in this editor."
+            : "Stored items are kept in the game's children array, separate from attached parts.";
+        const contents = Array.isArray(node?.children) ? node.children : [];
+        if (!contents.length) {
+            const empty = document.createElement("div");
+            empty.className = "forge-contents-empty";
+            empty.textContent = supported ? "Nothing stored inside." : "No contents to show.";
+            list.append(empty);
+            return;
+        }
+        contents.forEach((item, index) => {
+            const row = document.createElement("div");
+            row.className = "forge-content-row";
+            const copy = document.createElement("span");
+            const name = catalogById.get(item?.itemID)?.name || item?.itemID || "Unknown item";
+            copy.textContent = name;
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "forge-content-remove";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => {
+                const document = JSON.parse(JSON.stringify(documentValue));
+                const target = getAtPath(document, entry.path)?.node;
+                if (!target || !Array.isArray(target.children)) return;
+                target.children.splice(index, 1);
+                commit(document);
+            });
+            row.append(copy, remove);
+            list.append(row);
+        });
+    }
+
+    async function addStoredContent() {
+        const entry = selectedEntry();
+        const file = $("forgeContentFile")?.files?.[0];
+        if (!entry || !canStoreContents(entry.node.itemID)) return;
+        if (!file) return window.alert("Choose an invention JSON file first.");
+        if (!file.name.toLowerCase().endsWith(".json") || file.size < 1 || file.size > 5 * 1024 * 1024) {
+            window.alert("Choose a JSON file between 1 byte and 5 MiB.");
+            return;
+        }
+        let root;
+        try {
+            root = storedItemRoot(JSON.parse(await file.text()));
+        } catch (error) {
+            window.alert(error instanceof SyntaxError ? "That file is not valid JSON." : error.message);
+            return;
+        }
+        if (!root) return window.alert("No supported invention item was found in that file.");
+        const contents = Array.isArray(entry.node.children) ? entry.node.children : [];
+        if (contents.length >= 30) return window.alert("This editor limits each container to 30 stored items.");
+        if (inventoryDepth(root) > 4) return window.alert("Stored item contents cannot be nested more than four levels.");
+        const document = JSON.parse(JSON.stringify(documentValue));
+        const target = getAtPath(document, entry.path)?.node;
+        if (!target) return;
+        if (!Array.isArray(target.children)) target.children = [];
+        target.children.push(JSON.parse(JSON.stringify(root)));
+        $("forgeContentFile").value = "";
+        commit(document);
+    }
+
     function renderProperties() {
         const entry = selectedEntry();
         const panel = $("forgeProperties");
@@ -200,6 +301,7 @@ export function createForgeEditor({ onChange, preview }) {
             $("forgeSelectedId").textContent = "Select a part in the scene or hierarchy.";
             panel.querySelectorAll("input").forEach(input => { input.value = ""; input.disabled = true; });
             $("forgeDeleteNodeButton").disabled = true;
+            renderContents(null);
             return;
         }
         const node = entry.node;
@@ -224,6 +326,7 @@ export function createForgeEditor({ onChange, preview }) {
         }
         $("forgeDeleteNodeButton").disabled = false;
         $("forgeDeleteNodeButton").textContent = entry.depth === 0 ? "Clear root" : "Delete part";
+        renderContents(entry);
     }
 
     function selectCatalog(itemID) {
@@ -292,13 +395,11 @@ export function createForgeEditor({ onChange, preview }) {
         if (!item) return;
         const document = documentValue && typeof documentValue === "object" ? JSON.parse(JSON.stringify(documentValue)) : {};
         const slot = rootSlot(document);
-        const next = slot?.node ? JSON.parse(JSON.stringify(slot.node)) : createItem(item.id);
-        next.itemID = item.id;
-        if (!Array.isArray(next.children)) next.children = [];
-        if (!Array.isArray(next.stuckChildren)) next.stuckChildren = [];
-        if (!Array.isArray(next.grabPos)) next.grabPos = [0, 0, 0];
-        if (!Array.isArray(next.grabRot)) next.grabRot = [0, 0, 0, 1];
-        slot.set(next);
+        if (slot?.node && ((slot.node.stuckChildren?.length || 0) > 0 || (slot.node.children?.length || 0) > 0)) {
+            window.alert("Clear the current build's attached parts and stored contents before replacing its root.");
+            return;
+        }
+        slot.set(createItem(item.id));
         selectedPath = "root";
         commit(document);
     }
@@ -446,6 +547,8 @@ export function createForgeEditor({ onChange, preview }) {
     $("forgeSetRootButton").addEventListener("click", addRoot);
     $("forgeAddChildButton").addEventListener("click", addChild);
     $("forgeDeleteNodeButton").addEventListener("click", deleteSelected);
+    $("forgeAddContentButton").addEventListener("click", () => $("forgeContentFile").click());
+    $("forgeContentFile").addEventListener("change", addStoredContent);
     $("forgePositionX").addEventListener("change", updateProperty);
     $("forgePositionY").addEventListener("change", updateProperty);
     $("forgePositionZ").addEventListener("change", updateProperty);
