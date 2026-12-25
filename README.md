@@ -109,15 +109,25 @@ Run the setup script on Ubuntu/Debian with Docker Engine and the Docker Compose 
 chmod +x setup.sh && ./setup.sh
 ```
 
-It securely prompts for a Tailscale auth key (input is hidden), stores it in a separate `.env.tailscale` file with restricted permissions, and starts the web app plus a Tailscale sidecar. The web app is reachable at `http://<Tailscale-IP>:8080` from devices on the same tailnet. Create an auth key at https://login.tailscale.com/admin/settings/keys. Keep `.env` and `.env.tailscale` private; never commit or share the key.
+It securely prompts for a Tailscale auth key (input is hidden), stores it in a separate `.env.tailscale` file with restricted permissions, builds the stack, and attempts to enable a persistent public HTTPS Funnel to the HamburburBox web service. The Docker hostname conflict is avoided by using `TS_HOSTNAME=hamburburbox` rather than setting a Docker `hostname` on a service using `network_mode: service:web`. The app's host port is bound to localhost only; Funnel is the public entry point. Create an auth key at https://login.tailscale.com/admin/settings/keys. Keep `.env` and `.env.tailscale` private; never commit or share the key.
+
+Funnel requires MagicDNS, HTTPS certificates, and an allowed Funnel node attribute in your tailnet policy. It publishes the site to the public internet over HTTPS, not just to your tailnet. Tailscale serves Funnel on public HTTPS ports 443, 8443, or 10000 and proxies to the local app port 8080. If automatic setup is rejected, enable Funnel for the node in the Tailscale admin console and run:
+
+```sh
+docker compose exec tailscale tailscale funnel --bg --yes 8080
+docker compose exec tailscale tailscale funnel status
+```
+
+The setup script sets `COOKIE_SECURE=1`. Use a strong account password, keep admin credentials private, and back up the persistent data volume.
 
 To start without the setup prompt, create `.env` from `.env.example` and create a private `.env.tailscale` file containing `TS_AUTHKEY=your-key`, then run:
 
 ```sh
 docker compose up -d --build
+docker compose exec tailscale tailscale funnel --bg --yes 8080
 ```
 
-The web service also remains published on port `8080` on the Docker host. To also run the Discord helper:
+To also run the Discord helper:
 
 ```sh
 docker compose --profile discord up -d --build
