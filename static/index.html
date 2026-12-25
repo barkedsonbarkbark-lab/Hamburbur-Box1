@@ -74,12 +74,25 @@
   </section>
 
   <section id="courierPanel" class="tab-panel" hidden>
-    <div class="section-heading"><div><div class="eyebrow">03 / PACKAGE</div><h2>Courier</h2><p>Create a protected claim for one of your saved inventions.</p></div><span class="tiny-tag">BETA</span></div>
+    <div class="section-heading"><div><div class="eyebrow">03 / DELIVERY</div><h2>Courier</h2><p>Send an invention to a player in a private room.</p></div><span class="tiny-tag">EARLY ACCESS</span></div>
     <div class="courier-layout">
-      <div class="panel courier-form"><div class="panel-title"><span>NEW PACKAGE</span><span>01</span></div><label>Invention<select id="courierInvention"><option value="">Load your builds first</option></select></label><label>Recipient's full in-game name<input id="courierRecipient" maxlength="48" placeholder="Exact player display name"></label><button id="createCourierButton" class="button button-primary full">Create package <span>→</span></button><div id="courierPinCard" class="pin-card" hidden><small>PACKAGE ID</small><strong id="courierOrderId" class="order-code">--------------------</strong><button id="copyCourierOrderId" class="button button-secondary full">Copy package ID</button><small>ONE-TIME CLAIM PIN</small><strong id="courierPin">----</strong><p>Share both values privately with the recipient. The PIN can only be used once.</p><button id="copyCourierPin" class="button button-secondary full">Copy PIN</button></div><div class="claim-box"><div class="panel-title"><span>CLAIM A PACKAGE</span><span class="tiny-tag">RECIPIENT</span></div><label>Package ID<input id="claimOrderId" maxlength="20" placeholder="Package ID"></label><label>Four-digit PIN<input id="claimPin" inputmode="numeric" maxlength="4" placeholder="1234"></label><label>Your exact in-game name<input id="claimGameName" maxlength="48" placeholder="Full display name"></label><button id="claimCourierButton" class="button button-secondary full">Claim package</button></div></div>
-      <div class="panel courier-list-panel"><div class="panel-title"><span>YOUR PACKAGES</span><button id="refreshCourierButton" class="text-button">Refresh</button></div><div id="courierOrders" class="order-list"><div class="empty-state">No courier packages yet.</div></div></div>
+      <div class="panel courier-form">
+        <div class="panel-title"><span>NEW DELIVERY</span><span class="tiny-tag">JSON</span></div>
+        <label>Invention file<input id="courierFile" type="file" accept=".json,application/json"></label>
+        <label>Recipient's in-game name<input id="courierRecipient" maxlength="48" autocomplete="off" placeholder="Their exact display name"></label>
+        <label>Room code<input id="courierRoom" maxlength="48" autocomplete="off" placeholder="Enter the private room code"></label>
+        <label>Return room<input id="courierReturnRoom" value="BURGERBOT" readonly></label>
+        <label class="courier-consent"><input id="courierConsent" type="checkbox"><span>I have the recipient's permission to join this room and deliver the invention.</span></label>
+        <button id="createCourierButton" class="button button-primary full">Deliver <span>→</span></button>
+        <p id="courierDeliveryStatus" class="courier-delivery-status" hidden></p>
+        <p class="notice-line">JSON files up to 5 MiB are accepted. The return room is fixed to BURGERBOT.</p>
+      </div>
+      <div class="panel courier-list-panel">
+        <div class="panel-title"><span>RECENT DELIVERIES</span><button id="refreshCourierButton" class="text-button">Refresh</button></div>
+        <div id="courierOrders" class="order-list"><div class="empty-state">No deliveries sent yet.</div></div>
+      </div>
     </div>
-    <p class="notice-line">This release handles protected package claims and returns the original JSON. It does not yet connect to a live Animal Company courier or confirm an in-game spawn.</p>
+    <p class="notice-line">Requests are saved here and queued for the game client. Room switching, the two-minute player wait and the in-game spawn are not active until the native courier adapter is installed and connected.</p>
   </section>
 
   <section id="helperPanel" class="tab-panel" hidden>
