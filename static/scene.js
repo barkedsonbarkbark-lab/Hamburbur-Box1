@@ -37,7 +37,7 @@ export function inspectDocument(document) {
         const id = String(node.itemID || node.id || 'item');
         const entry = { id, depth, parent, path, node };
         entries.push(entry);
-        for (const child of childNodes(node)) visit(child.node, entry, depth + 1, `${path}/${child.path}`);
+        for (const child of childNodes(node)) visit(child.node, entry, depth + 1, `${path}/s/${child.index}`);
     };
     visit(root, null, 0, 'root');
     return entries;
