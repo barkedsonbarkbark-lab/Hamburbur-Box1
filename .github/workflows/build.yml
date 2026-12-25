@@ -41,8 +41,10 @@ jobs:
           python -m unittest discover -s tests -v
           python scripts/test_storage.py
           node --check static/app.js
+          node --check static/forge.js
           node --check static/logs.js
           node --check static/scene.js
+          node -e "const fs=require('node:fs');const z=require('node:zlib');const rows=z.gunzipSync(Buffer.from(fs.readFileSync('static/item_catalog.tsv.gz.b64','utf8').trim(),'base64')).toString('utf8').trim().split(/\\r?\\n/);if(rows.length!==834)throw new Error('Expected 834 catalogue entries, found '+rows.length);if(rows.some(x=>!/^.+\\|.+$/.test(x)))throw new Error('Invalid catalogue row');console.log('Verified '+rows.length+' catalogue entries');"
 
       - name: Set up Java
         uses: actions/setup-java@v5
