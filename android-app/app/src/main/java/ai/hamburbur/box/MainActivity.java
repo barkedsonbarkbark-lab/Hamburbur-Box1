@@ -23,7 +23,7 @@ import java.net.URI;
 
 public final class MainActivity extends Activity {
     private static final String PREFS = "hamburburbox";
-    private static final String DEFAULT_URL = "";
+    private static final String DEFAULT_URL = "https://hamburburbox.taile72e9a.ts.net";
     private EditText address;
     private WebView web;
 
