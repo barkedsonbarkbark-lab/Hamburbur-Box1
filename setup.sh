@@ -28,12 +28,9 @@ if [[ -z "$TS_AUTHKEY" ]]; then
   exit 1
 fi
 
-if grep -q '^TS_AUTHKEY=' .env; then
-  sed -i '/^TS_AUTHKEY=/d' .env
-fi
-printf 'TS_AUTHKEY=%s\n' "$TS_AUTHKEY" >> .env
+printf 'TS_AUTHKEY=%s\n' "$TS_AUTHKEY" > .env.tailscale
 unset TS_AUTHKEY
-chmod 600 .env
+chmod 600 .env.tailscale
 
 mkdir -p logs
 echo "Building and starting HamburburBox + Tailscale..."
