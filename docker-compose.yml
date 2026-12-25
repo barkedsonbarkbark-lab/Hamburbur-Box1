@@ -10,14 +10,13 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
       COOKIE_SECURE: ${COOKIE_SECURE:-1}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - hamburburbox-data:/data
       - ./logs:/app/logs
 
   tailscale:
     image: tailscale/tailscale:stable
-    hostname: hamburburbox
     network_mode: "service:web"
     depends_on:
       - web
