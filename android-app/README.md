@@ -1,6 +1,6 @@
 # HamburburBox Android launcher
 
-This is a small Android WebView client for the HamburburBox web service. It remembers the server URL you enter and opens the full Forge / Workshop / Courier / Helper application. The app starts with a blank server field so it does not accidentally point at the headset itself. Enter your server's reachable LAN URL (for example `http://192.168.1.20:8765`) or its HTTPS address for public hosting.
+This is a small Android WebView client for the HamburburBox web service. It remembers the server URL you enter and opens the full Forge / Workshop / Courier / Helper application. The app starts at the configured public HamburburBox Funnel URL (`https://hamburburbox.taile72e9a.ts.net`). You can still change it to a reachable LAN URL or another HTTPS deployment.
 
 The app does not run the Python web server itself. Start the server on your Ubuntu/Windows machine first, then connect the headset app to that machine's IP and port.
 
