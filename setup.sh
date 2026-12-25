@@ -17,19 +17,23 @@ if [[ ! -f .env ]]; then
 fi
 chmod 600 .env
 
-echo "Create a Tailscale auth key at https://login.tailscale.com/admin/settings/keys"
-echo "Use a reusable key if this container must recover after its persistent volume is lost."
-printf "Tailscale auth key: "
-IFS= read -r -s TS_AUTHKEY
-printf "\n"
+if [[ -f .env.tailscale ]] && grep -q '^TS_AUTHKEY=.' .env.tailscale; then
+  echo "Using the existing protected Tailscale auth key."
+else
+  echo "Create a Tailscale auth key at https://login.tailscale.com/admin/settings/keys"
+  echo "Use a reusable key if this container must recover after its persistent volume is lost."
+  printf "Tailscale auth key: "
+  IFS= read -r -s TS_AUTHKEY
+  printf "\n"
 
-if [[ -z "$TS_AUTHKEY" ]]; then
-  echo "No auth key entered. Nothing was started."
-  exit 1
+  if [[ -z "$TS_AUTHKEY" ]]; then
+    echo "No auth key entered. Nothing was started."
+    exit 1
+  fi
+
+  printf 'TS_AUTHKEY=%s\n' "$TS_AUTHKEY" > .env.tailscale
+  unset TS_AUTHKEY
 fi
-
-printf 'TS_AUTHKEY=%s\n' "$TS_AUTHKEY" > .env.tailscale
-unset TS_AUTHKEY
 chmod 600 .env.tailscale
 
 if grep -q '^COOKIE_SECURE=' .env; then
