@@ -534,6 +534,92 @@ def list_courier_orders():
     return jsonify({"orders": [dict(row) for row in rows]})
 
 
+@app.post("/api/courier/deliveries")
+@login_required
+def create_courier_delivery():
+    upload = request.files.get("invention")
+    if upload is None:
+        return jsonify({"error": "Choose an invention .json file."}), 400
+    filename = Path(upload.filename or "invention.json").name
+    if Path(filename).suffix.lower() != ".json":
+        return jsonify({"error": "Courier only accepts .json invention files."}), 400
+    raw = upload.read(MAX_INVENTION_BYTES + 1)
+    if not raw:
+        return jsonify({"error": "The selected JSON file is empty."}), 400
+    if len(raw) > MAX_INVENTION_BYTES:
+        return jsonify({"error": "Invention JSON is larger than 5 MiB."}), 413
+    try:
+        document = validate_invention(raw.decode("utf-8-sig"))
+    except UnicodeDecodeError:
+        return jsonify({"error": "The JSON file must use UTF-8 encoding."}), 400
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    recipient = request.form.get("recipient", "").strip()[:48]
+    target_room = request.form.get("roomCode", "").strip()[:48]
+    if len(recipient) < 2 or any(ord(char) < 32 for char in recipient):
+        return jsonify({"error": "Enter the recipient's full in-game display name."}), 400
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", target_room):
+        return jsonify({"error": "Enter a valid room code using letters, numbers, hyphens or underscores."}), 400
+    if request.form.get("confirmed") != "1":
+        return jsonify({"error": "Confirm that the recipient has agreed to the delivery."}), 400
+
+    user = current_user()
+    delivery_id = uuid.uuid4().hex[:20]
+    now = utc_now()
+    encoded = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+    with connect() as con:
+        con.execute(
+            "INSERT INTO courier_deliveries(id,owner_id,file_name,recipient_name,target_room,return_room,content,status,stage,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            (delivery_id, user["id"], filename, recipient, target_room, "BURGERBOT", encoded,
+             "queued", "Waiting for an in-game courier client", now, now),
+        )
+    log_api("Courier", f"Delivery {delivery_id} queued for {recipient} in room {target_room}")
+    return jsonify({
+        "delivery": {
+            "id": delivery_id,
+            "fileName": filename,
+            "recipient": recipient,
+            "targetRoom": target_room,
+            "returnRoom": "BURGERBOT",
+            "status": "queued",
+            "stage": "Waiting for an in-game courier client",
+            "createdAt": now,
+        },
+        "message": "Delivery request queued. The game-side room and spawn adapter is not connected in this build.",
+    }), 202
+
+
+@app.get("/api/courier/deliveries")
+@login_required
+def list_courier_deliveries():
+    user = current_user()
+    with connect() as con:
+        rows = con.execute(
+            "SELECT id,file_name,recipient_name,target_room,return_room,status,stage,error_message,created_at,updated_at "
+            "FROM courier_deliveries WHERE owner_id=? ORDER BY created_at DESC LIMIT 50",
+            (user["id"],),
+        ).fetchall()
+    return jsonify({"deliveries": [dict(row) for row in rows]})
+
+
+@app.delete("/api/courier/deliveries/<delivery_id>")
+@login_required
+def cancel_courier_delivery(delivery_id):
+    user = current_user()
+    with connect() as con:
+        changed = con.execute(
+            "UPDATE courier_deliveries SET status='cancelled',stage='Cancelled by owner',updated_at=? "
+            "WHERE id=? AND owner_id=? AND status='queued'",
+            (utc_now(), delivery_id, user["id"]),
+        ).rowcount
+    if not changed:
+        return jsonify({"error": "Delivery was not found or is no longer queued."}), 409
+    log_api("Courier", f"Delivery {delivery_id} cancelled by {user['username']}")
+    return jsonify({"ok": True, "status": "cancelled"})
+
+
 @app.post("/api/courier/claim")
 @login_required
 def claim_courier_order():
@@ -646,7 +732,7 @@ def discord_status():
 
 @app.get("/api/version")
 def version():
-    return jsonify({"name": "HamburburBox", "version": "0.1.0", "features": ["forge-json", "workshop", "remix", "courier-claims", "live-logs", "discord-helper"]})
+    return jsonify({"name": "HamburburBox", "version": "0.2.0-dev", "features": ["forge-json", "workshop", "remix", "courier-delivery-queue", "live-logs", "discord-helper"]})
 
 
 if __name__ == "__main__":
