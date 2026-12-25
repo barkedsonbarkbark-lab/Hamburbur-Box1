@@ -351,8 +351,8 @@ export function createForgeEditor({ onChange, preview }) {
         } else {
             const parent = getAtPath(document, entry.parentPath)?.node;
             if (!parent || !entry.edge) return;
-            const collection = entry.edge.type === "children" ? parent.children : parent.stuckChildren;
-            if (Array.isArray(collection)) collection.splice(entry.edge.index, 1);
+            const index = Array.isArray(parent.stuckChildren) ? parent.stuckChildren.indexOf(entry.edge) : -1;
+            if (index >= 0) parent.stuckChildren.splice(index, 1);
             selectedPath = entry.parentPath;
         }
         commit(document);
