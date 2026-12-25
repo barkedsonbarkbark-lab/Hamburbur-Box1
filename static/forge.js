@@ -37,18 +37,12 @@ function rootSlot(document) {
 }
 
 function childEntries(node) {
-    const result = [];
-    if (Array.isArray(node?.children)) {
-        node.children.forEach((entry, index) => {
-            if (entry && typeof entry === "object") result.push({ node: entry.item || entry, pathPart: "c", type: "children", index, wrapped: !!entry.item });
-        });
-    }
-    if (Array.isArray(node?.stuckChildren)) {
-        node.stuckChildren.forEach((entry, index) => {
-            if (entry && typeof entry === "object" && entry.item) result.push({ node: entry.item, pathPart: "s", type: "stuckChildren", index, wrapped: true });
-        });
-    }
-    return result;
+    if (!Array.isArray(node?.stuckChildren)) return [];
+    return node.stuckChildren
+        .map((edge, index) => edge && edge.item && typeof edge.item === "object"
+            ? { node: edge.item, index, edge }
+            : null)
+        .filter(Boolean);
 }
 
 function entriesFor(document) {
@@ -57,10 +51,8 @@ function entriesFor(document) {
     const result = [];
     const walk = (node, path, parentPath, edge, depth) => {
         if (!node || typeof node !== "object" || result.length >= MAX_ITEMS) return;
-        result.push({ node, path, parentPath, edge, depth });
-        for (const child of childEntries(node)) {
-            walk(child.node, `${path}/${child.pathPart}/${child.index}`, path, child, depth + 1);
-        }
+        result.push({ node, path, parentPath, edge: edge?.edge || null, depth });
+        for (const child of childEntries(node)) walk(child.node, `${path}/s/${child.index}`, path, child, depth + 1);
     };
     walk(slot.node, "root", null, null, 0);
     return result;
@@ -131,14 +123,12 @@ function getAtPath(document, path) {
     let parent = null;
     let edge = null;
     for (let i = 1; i < parts.length; i += 2) {
-        const type = parts[i], index = Number(parts[i + 1]);
-        const collection = type === "c" ? node.children : node.stuckChildren;
-        if (!Array.isArray(collection) || !collection[index]) return null;
+        if (parts[i] !== "s") return null;
+        const index = Number(parts[i + 1]);
+        if (!Array.isArray(node.stuckChildren) || !node.stuckChildren[index]?.item) return null;
         parent = node;
-        const entry = collection[index];
-        edge = { type: type === "c" ? "children" : "stuckChildren", index, wrapper: type === "s" || !!entry.item };
-        node = type === "s" ? entry.item : (entry.item || entry);
-        if (!node) return null;
+        edge = node.stuckChildren[index];
+        node = edge.item;
     }
     return { node, parent, edge, slot };
 }
@@ -216,8 +206,8 @@ export function createForgeEditor({ onChange, preview }) {
         const meta = catalogById.get(node.itemID);
         $("forgeSelectedName").textContent = meta?.name || node.itemID;
         $("forgeSelectedId").textContent = node.itemID;
-        const pos = Array.isArray(node.grabPos) ? node.grabPos : [0, 0, 0];
-        const euler = quaternionEuler(node.grabRot);
+        const pos = Array.isArray(entry.edge?.pos) ? entry.edge.pos : [0, 0, 0];
+        const euler = quaternionEuler(entry.edge?.rot);
         const values = {
             forgePositionX: pos[0] ?? 0, forgePositionY: pos[1] ?? 0, forgePositionZ: pos[2] ?? 0,
             forgeRotationX: euler[0], forgeRotationY: euler[1], forgeRotationZ: euler[2],
@@ -226,7 +216,11 @@ export function createForgeEditor({ onChange, preview }) {
         };
         for (const [id, value] of Object.entries(values)) {
             const input = $(id);
-            if (input) { input.disabled = false; input.value = String(value); }
+            if (input) {
+                const transformField = id.startsWith("forgePosition") || id.startsWith("forgeRotation");
+                input.disabled = transformField && !entry.edge;
+                input.value = String(value);
+            }
         }
         $("forgeDeleteNodeButton").disabled = false;
         $("forgeDeleteNodeButton").textContent = entry.depth === 0 ? "Clear root" : "Delete part";
@@ -258,9 +252,18 @@ export function createForgeEditor({ onChange, preview }) {
             button.type = "button";
             button.className = "forge-catalog-item" + (item.id === selectedCatalog ? " selected" : "");
             button.dataset.itemId = item.id;
+            const visual = document.createElement("span");
+            visual.className = "forge-item-icon";
             const icon = document.createElement("span");
-            icon.className = "forge-item-icon";
             icon.textContent = item.category === "Weapons" ? "✦" : item.category === "Construction" ? "▧" : item.category === "Fishing" ? "⌁" : item.category === "Pets" ? "◉" : item.category === "Consumables" ? "◆" : item.category === "Toys" ? "◇" : item.category === "Bags & Gadgets" ? "▣" : "□";
+            const image = document.createElement("img");
+            image.alt = "";
+            image.loading = "lazy";
+            image.decoding = "async";
+            image.src = `https://prime.mikeybox.ai/item_thumbnails/${encodeURIComponent(item.id)}.webp`;
+            image.addEventListener("load", () => { icon.hidden = true; });
+            image.addEventListener("error", () => { image.hidden = true; });
+            visual.append(image, icon);
             const copy = document.createElement("span");
             copy.className = "forge-catalog-copy";
             const name = document.createElement("b");
@@ -268,7 +271,7 @@ export function createForgeEditor({ onChange, preview }) {
             const id = document.createElement("small");
             id.textContent = item.id;
             copy.append(name, id);
-            button.append(icon, copy);
+            button.append(visual, copy);
             button.addEventListener("click", () => selectCatalog(item.id));
             button.addEventListener("dblclick", () => {
                 selectCatalog(item.id);
@@ -313,12 +316,19 @@ export function createForgeEditor({ onChange, preview }) {
         const parentEntry = entries.find(entry => entry.path === selectedPath) || entries[0];
         const parent = getAtPath(document, parentEntry.path)?.node;
         if (!parent) return;
-        if (!Array.isArray(parent.children)) parent.children = [];
-        const index = parent.children.length;
+        if (!Array.isArray(parent.stuckChildren)) parent.stuckChildren = [];
+        const index = parent.stuckChildren.length;
         const node = createItem(item.id);
-        node.grabPos = [0, 0.35 + (index % 4) * 0.08, 0];
-        parent.children.push(node);
-        selectedPath = `${parentEntry.path}/c/${index}`;
+        parent.stuckChildren.push({
+            item: node,
+            subParentID: 0,
+            pos: [0, 0.35 + (index % 4) * 0.08, 0],
+            rot: [0, 0, 0, 1],
+            posePos: [0, 0, 0],
+            poseRot: [0, 0, 0, 1],
+            wasDynamicStuck: false
+        });
+        selectedPath = `${parentEntry.path}/s/${index}`;
         commit(document);
     }
 
@@ -356,10 +366,8 @@ export function createForgeEditor({ onChange, preview }) {
         const num = Number(event.target.value);
         if (!Number.isFinite(num)) return renderProperties();
         const property = event.target.dataset.property;
-        if (property === "position") {
-            node.grabPos = [get("forgePositionX"), get("forgePositionY"), get("forgePositionZ")];
-        } else if (property === "rotation") {
-            node.grabRot = rotationQuaternion(get("forgeRotationX"), get("forgeRotationY"), get("forgeRotationZ"));
+        if (property === "position" || property === "rotation") {
+            if (!entry.edge) return renderProperties();
         } else {
             const key = ({ scale: "scaleModifier", hue: "colorHue", saturation: "colorSaturation", state: "state", ammo: "ammo" })[property];
             if (key) node[key] = Math.round(num);
@@ -367,15 +375,14 @@ export function createForgeEditor({ onChange, preview }) {
         const copy = JSON.parse(JSON.stringify(documentValue));
         const target = getAtPath(copy, entry.path)?.node;
         if (target) {
-            if (property === "position") target.grabPos = node.grabPos;
-            else if (property === "rotation") target.grabRot = node.grabRot;
+            if (property === "position") target.edge.pos = [get("forgePositionX"), get("forgePositionY"), get("forgePositionZ")];
+            else if (property === "rotation") target.edge.rot = rotationQuaternion(get("forgeRotationX"), get("forgeRotationY"), get("forgeRotationZ"));
             else {
                 const key = ({ scale: "scaleModifier", hue: "colorHue", saturation: "colorSaturation", state: "state", ammo: "ammo" })[property];
-                if (key) target[key] = node[key];
+                if (key) target.node[key] = Math.round(num);
             }
         }
-        commit(copy, false);
-        preview?.syncNode?.(node);
+        commit(copy, true);
     }
 
     function render(document) {
@@ -401,11 +408,17 @@ export function createForgeEditor({ onChange, preview }) {
 
     async function loadCatalog() {
         try {
-            const response = await fetch("/static/item_catalog.tsv", { cache: "force-cache" });
+            const response = await fetch("/static/item_catalog.tsv.gz.b64", { cache: "force-cache" });
             if (!response.ok) throw new Error("Catalogue unavailable");
-            const text = await response.text();
+            const encoded = (await response.text()).trim();
+            const binary = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+            const stream = new Blob([binary]).stream().pipeThrough(new DecompressionStream("gzip"));
+            const text = await new Response(stream).text();
             catalog = text.split(/\r?\n/).map(line => {
-                const [id, name] = line.split("|");
+                const separator = line.indexOf("|");
+                if (separator <= 0) return null;
+                const id = line.slice(0, separator).trim();
+                const name = line.slice(separator + 1).trim();
                 return id && name ? { id, name, category: categoryFor(id, name) } : null;
             }).filter(Boolean);
         } catch (_) {
