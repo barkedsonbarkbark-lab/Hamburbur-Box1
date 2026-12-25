@@ -18,3 +18,19 @@
 .courier-consent input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--green)}
 .courier-delivery-status{padding:11px 12px;border:1px solid #425541;border-radius:9px;background:#17251b;color:#c7e9b9;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
 .order-row small+small{display:block;color:var(--muted);margin-top:5px}
+
+body{background:#121713;color:#e5ebe5}
+.ambient{display:none}
+.topbar{background:#151b16;border-bottom-color:#2b352d;backdrop-filter:none}
+.brand-mark{background:#344a37;color:#e1eddf;box-shadow:none;border:1px solid #536a54}
+.hero-copy h1{font-size:clamp(46px,6.2vw,78px);letter-spacing:-3px;font-weight:750}
+.hero-copy h1 em{color:#b7d5a5}
+.hero-copy>p{color:#abb7ad;line-height:1.65}
+.auth-card,.panel{background:#19211b;border:1px solid #344137;box-shadow:none;border-radius:11px}
+.button-primary{background:#a9c49a;color:#152017;box-shadow:none}
+.button-primary:hover{background:#b8d2a8}
+.button-secondary{background:#222d25;border-color:#465448;color:#e1e9e1}
+.button-secondary:hover{background:#2a382d;border-color:#72866e}
+.main-nav{border-bottom-color:#344137}
+.nav-tab.active{color:#bdd8ad;border-bottom-color:#bdd8ad}
+.section-heading h2{letter-spacing:-.7px}
