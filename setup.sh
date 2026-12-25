@@ -63,7 +63,18 @@ echo
 echo "Enabling public HTTPS Funnel on the HamburburBox web service..."
 if docker compose exec -T tailscale tailscale funnel --bg --yes 8080; then
   echo
-  docker compose exec -T tailscale tailscale funnel status || true
+  funnel_status="$(docker compose exec -T tailscale tailscale funnel status --json 2>/dev/null || docker compose exec -T tailscale tailscale funnel status 2>/dev/null || true)"
+  printf '%s\n' "$funnel_status"
+  funnel_url="$(printf '%s' "$funnel_status" | grep -Eo 'https://[A-Za-z0-9.-]+\.ts\.net' | head -n 1 || true)"
+  if [[ -n "$funnel_url" ]]; then
+    if grep -q '^PUBLIC_BASE_URL=' .env; then
+      sed -i "s|^PUBLIC_BASE_URL=.*|PUBLIC_BASE_URL=$funnel_url|" .env
+    else
+      printf 'PUBLIC_BASE_URL=%s\n' "$funnel_url" >> .env
+    fi
+    docker compose up -d
+    echo "PUBLIC_BASE_URL set to $funnel_url"
+  fi
 else
   echo "Funnel was not enabled automatically."
   echo "Check MagicDNS, HTTPS certificates, and the Funnel node attribute in your Tailscale admin policy."
