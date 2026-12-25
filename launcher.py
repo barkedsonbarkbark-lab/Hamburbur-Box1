@@ -19,6 +19,7 @@ HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8765"))
 URL_HOST = "127.0.0.1" if HOST in ("0.0.0.0", "::") else HOST
 BASE_URL = os.environ.get("PUBLIC_BASE_URL", f"http://{URL_HOST}:{PORT}").rstrip("/")
+FUNNEL_URL = os.environ.get("PUBLIC_FUNNEL_URL", "https://hamburburbox.taile72e9a.ts.net").strip().rstrip("/")
 
 
 class HamburburBoxLauncher:
@@ -69,13 +70,14 @@ class HamburburBoxLauncher:
         self.stop_button = ttk.Button(buttons, text="Stop", command=self.stop_all, state="disabled")
         self.stop_button.pack(side="left", padx=7)
         ttk.Button(buttons, text="Open dashboard", command=lambda: webbrowser.open(BASE_URL)).pack(side="left", padx=7)
+        ttk.Button(buttons, text="Open Funnel", command=lambda: webbrowser.open(FUNNEL_URL)).pack(side="left", padx=7)
         ttk.Button(buttons, text="Open /logs", command=lambda: webbrowser.open(BASE_URL + "/logs")).pack(side="left", padx=7)
         ttk.Button(buttons, text="Open .env", command=self.open_env).pack(side="right")
 
         info = ttk.Frame(outer)
         info.pack(fill="x", pady=(0, 9))
-        ttk.Label(info, text=f"Dashboard: {BASE_URL}").pack(side="left")
-        ttk.Label(info, text=f"Data: {ROOT / 'data'}", style="Muted.TLabel").pack(side="right")
+        ttk.Label(info, text=f"Local dashboard: {BASE_URL}").pack(side="left")
+        ttk.Label(info, text=f"Funnel: {FUNNEL_URL}", style="Muted.TLabel").pack(side="right")
 
         ttk.Label(outer, text="PROCESS OUTPUT", style="Muted.TLabel").pack(anchor="w", pady=(5, 6))
         log_frame = ttk.Frame(outer)
