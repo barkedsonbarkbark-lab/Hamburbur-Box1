@@ -20,20 +20,12 @@ function findRoot(document) {
 }
 
 function childNodes(node) {
-    const result = [];
-    if (Array.isArray(node?.children)) {
-        for (let i = 0; i < node.children.length; i++) {
-            const entry = node.children[i];
-            if (entry && typeof entry === 'object') result.push({ node: entry.item || entry, path: `children/${i}`, edge: entry.item ? entry : null });
-        }
-    }
-    if (Array.isArray(node?.stuckChildren)) {
-        for (let i = 0; i < node.stuckChildren.length; i++) {
-            const entry = node.stuckChildren[i];
-            if (entry && typeof entry === 'object') result.push({ node: entry.item || entry, path: `stuckChildren/${i}`, edge: entry });
-        }
-    }
-    return result.filter(entry => entry.node && typeof entry.node === 'object');
+    if (!Array.isArray(node?.stuckChildren)) return [];
+    return node.stuckChildren
+        .map((edge, index) => edge && edge.item && typeof edge.item === 'object'
+            ? { node: edge.item, path: `stuckChildren/${index}`, edge }
+            : null)
+        .filter(Boolean);
 }
 
 export function inspectDocument(document) {
@@ -168,10 +160,10 @@ export function createPreview(container) {
         camera.updateProjectionMatrix();
     }
 
-    function positionFrom(node, depth, index) {
-        const pos = Array.isArray(node.grabPos) ? node.grabPos : Array.isArray(node.position) ? node.position : null;
+    function positionFrom(edge, depth, index) {
+        const pos = Array.isArray(edge?.pos) ? edge.pos : null;
         if (pos && pos.length >= 3 && pos.slice(0, 3).every(value => Number.isFinite(Number(value)))) {
-            if (depth === 0 || pos.some(value => Math.abs(Number(value)) > 0.0001)) return new THREE.Vector3(Number(pos[0]), Number(pos[1]), Number(pos[2]));
+            return new THREE.Vector3(Number(pos[0]), Number(pos[1]), Number(pos[2]));
         }
         if (depth === 0) return new THREE.Vector3(0, 0, 0);
         const angle = index * 2.399963229728653;
@@ -179,8 +171,8 @@ export function createPreview(container) {
         return new THREE.Vector3(Math.cos(angle) * radius, 0.35 + (index % 3) * 0.12, Math.sin(angle) * radius);
     }
 
-    function rotationFrom(node) {
-        const rot = Array.isArray(node.grabRot) ? node.grabRot : Array.isArray(node.rotation) ? node.rotation : null;
+    function rotationFrom(edge) {
+        const rot = Array.isArray(edge?.rot) ? edge.rot : null;
         if (!rot || rot.length < 4) return new THREE.Quaternion();
         const q = new THREE.Quaternion(Number(rot[0]) || 0, Number(rot[1]) || 0, Number(rot[2]) || 0, Number.isFinite(Number(rot[3])) ? Number(rot[3]) : 1);
         return q.lengthSq() > 0.000001 ? q.normalize() : new THREE.Quaternion();
@@ -195,15 +187,15 @@ export function createPreview(container) {
         });
     }
 
-    function addNode(node, path, depth, parent, index) {
+    function addNode(node, path, depth, parent, index, edge = null) {
         const group = new THREE.Group();
         group.name = String(node.itemID || 'Invention item');
         group.userData.path = path;
         group.userData.node = node;
-        group.position.copy(positionFrom(node, depth, index));
-        group.quaternion.copy(rotationFrom(node));
+        group.position.copy(positionFrom(edge, depth, index));
+        group.quaternion.copy(rotationFrom(edge));
         parent.add(group);
-        objectByPath.set(path, { group, node, depth });
+        objectByPath.set(path, { group, node, depth, edge });
         const geometry = geometryFor(group.name, depth);
         let mesh;
         if (geometry.isObject3D) {
@@ -228,8 +220,8 @@ export function createPreview(container) {
 
         const children = childNodes(node);
         children.forEach((child, childIndex) => {
-            const childPath = child.path.startsWith('children/') ? `${path}/${child.path}` : `${path}/${child.path}`;
-            addNode(child.node, childPath, depth + 1, group, childIndex);
+            const childPath = `${path}/s/${childIndex}`;
+            addNode(child.node, childPath, depth + 1, group, childIndex, child.edge);
         });
     }
 
@@ -310,8 +302,9 @@ export function createPreview(container) {
         if (!transform?.object) return;
         const entry = objectByPath.get(selectedPath);
         if (!entry) return;
-        entry.node.grabPos = entry.group.position.toArray().map(value => Math.round(value * 1000000) / 1000000);
-        entry.node.grabRot = entry.group.quaternion.toArray().map(value => Math.round(value * 1000000) / 1000000);
+        if (!entry.edge) return;
+        entry.edge.pos = entry.group.position.toArray().map(value => Math.round(value * 1000000) / 1000000);
+        entry.edge.rot = entry.group.quaternion.toArray().map(value => Math.round(value * 1000000) / 1000000);
         onChange(currentDocument, selectedPath, entry.node);
     }
 
