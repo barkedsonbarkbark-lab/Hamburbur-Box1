@@ -71,3 +71,8 @@
 .forge-editor-note{margin-top:10px}
 @media(max-width:1180px){.forge-layout{grid-template-columns:minmax(225px,265px) minmax(350px,1fr)}.forge-inspector-panel{grid-column:1/-1;min-height:0}.forge-properties{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.forge-json-details{margin-top:0}}
 @media(max-width:780px){.forge-layout{grid-template-columns:1fr}.forge-controls{min-height:0}.forge-catalog-list{max-height:270px;grid-template-columns:repeat(2,minmax(0,1fr))}.forge-viewport-panel{min-height:570px}.forge-inspector-panel{grid-column:auto}.forge-properties{grid-template-columns:1fr}.forge-page-heading{align-items:flex-start;flex-direction:column}.forge-page-heading .heading-actions{width:100%;flex-wrap:wrap}.forge-page-heading .heading-actions button{flex:1}.forge-part-actions{grid-template-columns:1fr 1fr 1fr}.forge-part-actions #forgeDeleteNodeButton{grid-column:auto}}
+
+.forge-item-icon{position:relative;overflow:hidden}
+.forge-item-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#121a15}
+.forge-item-icon>span{position:relative;z-index:1;font-size:17px}
+.forge-item-icon img:not([hidden])~span{display:none}
