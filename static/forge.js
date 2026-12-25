@@ -1,0 +1,461 @@
+const $ = id => document.getElementById(id);
+const MAX_ITEMS = 100;
+const CATEGORIES = ["Bags & Gadgets", "Construction", "Consumables", "Fishing", "Pets", "Toys", "Weapons", "Uncategorized"];
+
+const weaponWords = ["gun", "pistol", "shotgun", "revolver", "sword", "axe", "hammer", "rifle", "crossbow", "grenade", "launcher", "bow", "blade", "knife", "katana", "spear", "shield", "rpg", "railgun", "bomb", "bat", "chainsaw", "wrench", "shovel", "pickaxe", "scissors", "saw", "cannon", "needle", "halberd", "dynamite", "molotov", "flamethrower"];
+const foodWords = ["apple", "banana", "pizza", "dough", "cola", "meat", "fish", "salmon", "tuna", "tomato", "corn", "bread", "cheese", "candy", "cinnabun", "popcorn", "pie", "treat", "beans", "juice", "chicken", "turkey", "steak", "mushroom", "snack", "egg", "carrot", "potato", "soda", "cookie"];
+const toyWords = ["toy", "plush", "ball", "squishy", "teddy", "snowboard", "hoverboard", "pogo", "balloon", "duck", "puppet", "kite", "soccer", "trampoline", "racket", "ukulele"];
+const gadgetWords = ["backpack", "bag", "scanner", "tablet", "camera", "radio", "remote", "flashlight", "compass", "tripod", "mic", "goggles", "scope", "device", "teleporter", "watch", "clock", "map", "binocular", "midipad", "safe", "wallet", "quiver", "pouch"];
+const buildWords = ["wall", "floor", "ceiling", "door", "stair", "beam", "brick", "plank", "pipe", "truss", "log", "wood", "stone", "pallet", "arch", "pillar", "chair", "table", "fence", "coffin", "fireplace", "lamp", "couch", "dresser", "window", "roof", "column", "crate", "concrete", "barstool", "stool"];
+
+function categoryFor(id, name) {
+    const value = (id + " " + name).toLowerCase();
+    const has = words => words.some(word => value.includes(word));
+    if (value.includes("pet") || ["snail", "sharkbot", "rexbot", "puppy"].some(word => value.includes(word))) return "Pets";
+    if (has(["fish", "bait", "fishing", "rod"])) return "Fishing";
+    if (has(weaponWords)) return "Weapons";
+    if (has(foodWords)) return "Consumables";
+    if (has(gadgetWords)) return "Bags & Gadgets";
+    if (has(toyWords)) return "Toys";
+    if (has(buildWords)) return "Construction";
+    return "Uncategorized";
+}
+
+function rootSlot(document) {
+    if (!document || typeof document !== "object") return null;
+    if (document.rootItem && typeof document.rootItem === "object") return { node: document.rootItem, set: value => { document.rootItem = value; } };
+    if (document.item && typeof document.item === "object") return { node: document.item, set: value => { document.item = value; } };
+    if (document.itemID) return { node: document, set: value => Object.assign(document, value) };
+    if (Array.isArray(document.documents)) {
+        const selected = document.documents.find(item => item && item.id === document.activeDocumentId) || document.documents.find(item => item && typeof item === "object");
+        if (selected) {
+            if (selected.root && typeof selected.root === "object") return { node: selected.root, set: value => { selected.root = value; } };
+            return { node: null, set: value => { selected.root = value; } };
+        }
+    }
+    return { node: null, set: value => { document.rootItem = value; } };
+}
+
+function childEntries(node) {
+    const result = [];
+    if (Array.isArray(node?.children)) {
+        node.children.forEach((entry, index) => {
+            if (entry && typeof entry === "object") result.push({ node: entry.item || entry, pathPart: "c", index, wrapped: !!entry.item });
+        });
+    }
+    if (Array.isArray(node?.stuckChildren)) {
+        node.stuckChildren.forEach((entry, index) => {
+            if (entry && typeof entry === "object" && entry.item) result.push({ node: entry.item, pathPart: "s", index, wrapped: true });
+        });
+    }
+    return result;
+}
+
+function entriesFor(document) {
+    const slot = rootSlot(document);
+    if (!slot?.node?.itemID) return [];
+    const result = [];
+    const walk = (node, path, parentPath, edge, depth) => {
+        if (!node || typeof node !== "object" || result.length >= MAX_ITEMS) return;
+        result.push({ node, path, parentPath, edge, depth });
+        for (const child of childEntries(node)) {
+            walk(child.node, `${path}/${child.pathPart}/${child.index}`, path, child, depth + 1);
+        }
+    };
+    walk(slot.node, "root", null, null, 0);
+    return result;
+}
+
+function createItem(itemID) {
+    return {
+        itemID,
+        jsonData: "",
+        stashPos: 0,
+        children: [],
+        stuckChildren: [],
+        grabPos: [0, 0, 0],
+        grabRot: [0, 0, 0, 1],
+        state: 0,
+        ammo: 0,
+        isBlueprint: false,
+        scaleModifier: 0,
+        colorHue: 0,
+        colorSaturation: 0,
+        jellyStrength: 0,
+        customState: ""
+    };
+}
+
+function rotationQuaternion(x, y, z) {
+    const half = Math.PI / 360;
+    const c1 = Math.cos(x * half), c2 = Math.cos(y * half), c3 = Math.cos(z * half);
+    const s1 = Math.sin(x * half), s2 = Math.sin(y * half), s3 = Math.sin(z * half);
+    return [
+        s1 * c2 * c3 - c1 * s2 * s3,
+        c1 * s2 * c3 + s1 * c2 * s3,
+        c1 * c2 * s3 - s1 * s2 * c3,
+        c1 * c2 * c3 + s1 * s2 * s3
+    ];
+}
+
+function quaternionEuler(q) {
+    const [x, y, z, w] = Array.isArray(q) && q.length === 4 ? q.map(Number) : [0, 0, 0, 1];
+    const sinr = 2 * (w * x + y * z);
+    const cosr = 1 - 2 * (x * x + y * y);
+    const rx = Math.atan2(sinr, cosr);
+    const sinp = 2 * (w * y - z * x);
+    const ry = Math.abs(sinp) >= 1 ? Math.sign(sinp) * Math.PI / 2 : Math.asin(sinp);
+    const siny = 2 * (w * z + x * y);
+    const cosy = 1 - 2 * (y * y + z * z);
+    const rz = Math.atan2(siny, cosy);
+    return [rx, ry, rz].map(value => Math.round(value * 1800 / Math.PI) / 10);
+}
+
+function nodeCount(document) {
+    const slot = rootSlot(document);
+    let count = 0;
+    const walk = node => {
+        if (!node || typeof node !== "object" || count > MAX_ITEMS) return;
+        count++;
+        for (const child of childEntries(node)) walk(child.node);
+    };
+    walk(slot?.node);
+    return count;
+}
+
+function getAtPath(document, path) {
+    const parts = String(path || "").split("/");
+    const slot = rootSlot(document);
+    if (!slot?.node) return null;
+    let node = slot.node;
+    let parent = null;
+    let edge = null;
+    for (let i = 1; i < parts.length; i += 2) {
+        const type = parts[i], index = Number(parts[i + 1]);
+        const collection = type === "c" ? node.children : node.stuckChildren;
+        if (!Array.isArray(collection) || !collection[index]) return null;
+        parent = node;
+        const entry = collection[index];
+        edge = { type: type === "c" ? "children" : "stuckChildren", index, wrapper: type === "s" || !!entry.item };
+        node = type === "s" ? entry.item : (entry.item || entry);
+        if (!node) return null;
+    }
+    return { node, parent, edge, slot };
+}
+
+export function createForgeEditor({ onChange, preview }) {
+    let catalog = [];
+    let documentValue = null;
+    let selectedPath = "root";
+    let selectedCatalog = "";
+    let rendering = false;
+
+    const commit = (document, refresh = true) => {
+        documentValue = document;
+        if (typeof onChange === "function") onChange(document, refresh);
+        if (refresh) render(document);
+    };
+
+    function selectedEntry() {
+        return entriesFor(documentValue).find(entry => entry.path === selectedPath) || null;
+    }
+
+    function choose(path, focus = false) {
+        selectedPath = path;
+        renderHierarchy();
+        renderProperties();
+        preview?.select?.(path);
+        if (focus) $("forgeCatalogSearch")?.focus();
+    }
+
+    function renderHierarchy() {
+        const host = $("hierarchyTree");
+        const entries = entriesFor(documentValue);
+        host.replaceChildren();
+        const count = documentValue ? nodeCount(documentValue) : 0;
+        $("hierarchyCount").textContent = `${count} part${count === 1 ? "" : "s"}`;
+        $("sceneCount").textContent = count ? `${count} item${count === 1 ? "" : "s"} in scene` : "Empty scene";
+        if (!entries.length) {
+            const empty = document.createElement("div");
+            empty.className = "forge-tree-empty";
+            empty.textContent = "No parts yet. Pick an item and set it as the root.";
+            host.append(empty);
+            return;
+        }
+        for (const entry of entries) {
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "forge-tree-row" + (entry.path === selectedPath ? " selected" : "");
+            row.style.setProperty("--depth", String(entry.depth));
+            row.dataset.path = entry.path;
+            const marker = document.createElement("span");
+            marker.className = "forge-tree-marker";
+            marker.textContent = entry.depth === 0 ? "R" : "•";
+            const name = document.createElement("span");
+            name.className = "forge-tree-name";
+            name.textContent = catalogById.get(entry.node.itemID)?.name || entry.node.itemID || "Unknown item";
+            const id = document.createElement("small");
+            id.textContent = entry.node.itemID || "";
+            row.append(marker, name, id);
+            row.addEventListener("click", () => choose(entry.path));
+            host.append(row);
+        }
+    }
+
+    function renderProperties() {
+        const entry = selectedEntry();
+        const panel = $("forgeProperties");
+        if (!entry) {
+            $("forgeSelectedName").textContent = "Nothing selected";
+            $("forgeSelectedId").textContent = "Select a part in the scene or hierarchy.";
+            panel.querySelectorAll("input").forEach(input => { input.value = ""; input.disabled = true; });
+            $("forgeDeleteNodeButton").disabled = true;
+            return;
+        }
+        const node = entry.node;
+        const meta = catalogById.get(node.itemID);
+        $("forgeSelectedName").textContent = meta?.name || node.itemID;
+        $("forgeSelectedId").textContent = node.itemID;
+        const pos = Array.isArray(node.grabPos) ? node.grabPos : [0, 0, 0];
+        const euler = quaternionEuler(node.grabRot);
+        const values = {
+            forgePositionX: pos[0] ?? 0, forgePositionY: pos[1] ?? 0, forgePositionZ: pos[2] ?? 0,
+            forgeRotationX: euler[0], forgeRotationY: euler[1], forgeRotationZ: euler[2],
+            forgeScaleModifier: node.scaleModifier ?? 0, forgeColorHue: node.colorHue ?? 0,
+            forgeColorSaturation: node.colorSaturation ?? 0, forgeState: node.state ?? 0, forgeAmmo: node.ammo ?? 0
+        };
+        for (const [id, value] of Object.entries(values)) {
+            const input = $(id);
+            if (input) { input.disabled = false; input.value = String(value); }
+        }
+        $("forgeDeleteNodeButton").disabled = false;
+        $("forgeDeleteNodeButton").textContent = entry.depth === 0 ? "Clear root" : "Delete part";
+    }
+
+    function selectCatalog(itemID) {
+        selectedCatalog = itemID;
+        $("forgeCatalogList").querySelectorAll("[data-item-id]").forEach(row => row.classList.toggle("selected", row.dataset.itemId === itemID));
+        const item = catalogById.get(itemID);
+        $("forgeCatalogSelection").textContent = item ? `${item.name} · ${item.id}` : "Choose an item";
+        $("forgeSetRootButton").disabled = !item;
+        $("forgeAddChildButton").disabled = !item;
+    }
+
+    const catalogById = new Map();
+
+    function renderCatalog() {
+        const host = $("forgeCatalogList");
+        const query = $("forgeCatalogSearch").value.trim().toLowerCase();
+        const category = $("forgeCatalogCategory").value;
+        const filtered = catalog.filter(item =>
+            (!category || item.category === category) &&
+            (!query || item.id.toLowerCase().includes(query) || item.name.toLowerCase().includes(query))
+        );
+        host.replaceChildren();
+        const fragment = document.createDocumentFragment();
+        for (const item of filtered.slice(0, 240)) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "forge-catalog-item" + (item.id === selectedCatalog ? " selected" : "");
+            button.dataset.itemId = item.id;
+            const icon = document.createElement("span");
+            icon.className = "forge-item-icon";
+            icon.textContent = item.category === "Weapons" ? "✦" : item.category === "Construction" ? "▧" : item.category === "Fishing" ? "⌁" : item.category === "Pets" ? "◉" : item.category === "Consumables" ? "◆" : item.category === "Toys" ? "◇" : item.category === "Bags & Gadgets" ? "▣" : "□";
+            const copy = document.createElement("span");
+            copy.className = "forge-catalog-copy";
+            const name = document.createElement("b");
+            name.textContent = item.name;
+            const id = document.createElement("small");
+            id.textContent = item.id;
+            copy.append(name, id);
+            button.append(icon, copy);
+            button.addEventListener("click", () => selectCatalog(item.id));
+            button.addEventListener("dblclick", () => {
+                selectCatalog(item.id);
+                if (entriesFor(documentValue).length) addChild();
+                else addRoot();
+            });
+            fragment.append(button);
+        }
+        host.append(fragment);
+        $("forgeCatalogCount").textContent = query || category ? `${filtered.length} found` : `${catalog.length} items`;
+        $("forgeCatalogMore").hidden = filtered.length <= 240;
+        $("forgeCatalogMore").textContent = filtered.length > 240 ? "Type to narrow the list" : "";
+        if (!selectedCatalog && catalog.length) selectCatalog(catalog[0].id);
+    }
+
+    function addRoot() {
+        const item = catalogById.get(selectedCatalog);
+        if (!item) return;
+        const document = documentValue && typeof documentValue === "object" ? JSON.parse(JSON.stringify(documentValue)) : {};
+        const slot = rootSlot(document);
+        const next = slot?.node ? JSON.parse(JSON.stringify(slot.node)) : createItem(item.id);
+        next.itemID = item.id;
+        if (!Array.isArray(next.children)) next.children = [];
+        if (!Array.isArray(next.stuckChildren)) next.stuckChildren = [];
+        if (!Array.isArray(next.grabPos)) next.grabPos = [0, 0, 0];
+        if (!Array.isArray(next.grabRot)) next.grabRot = [0, 0, 0, 1];
+        slot.set(next);
+        selectedPath = "root";
+        commit(document);
+    }
+
+    function addChild() {
+        const item = catalogById.get(selectedCatalog);
+        if (!item) return;
+        const document = documentValue && typeof documentValue === "object" ? JSON.parse(JSON.stringify(documentValue)) : {};
+        let entries = entriesFor(document);
+        if (!entries.length) return addRoot();
+        if (nodeCount(document) >= MAX_ITEMS) {
+            window.alert(`This editor currently limits a build to ${MAX_ITEMS} parts.`);
+            return;
+        }
+        const parentEntry = entries.find(entry => entry.path === selectedPath) || entries[0];
+        const parent = getAtPath(document, parentEntry.path)?.node;
+        if (!parent) return;
+        if (!Array.isArray(parent.children)) parent.children = [];
+        const index = parent.children.length;
+        const node = createItem(item.id);
+        node.grabPos = [0, 0.35 + (index % 4) * 0.08, 0];
+        parent.children.push(node);
+        selectedPath = `${parentEntry.path}/c/${index}`;
+        commit(document);
+    }
+
+    function deleteSelected() {
+        const entry = selectedEntry();
+        if (!entry) return;
+        const document = JSON.parse(JSON.stringify(documentValue));
+        if (entry.depth === 0) {
+            const slot = rootSlot(document);
+            slot?.set(null);
+            if (document.rootItem === null) delete document.rootItem;
+            if (document.item === null) delete document.item;
+            if (Array.isArray(document.documents)) {
+                const selected = document.documents.find(item => item && item.id === document.activeDocumentId) || document.documents.find(item => item && typeof item === "object");
+                if (selected?.root === null) delete selected.root;
+            }
+            selectedPath = "root";
+        } else {
+            const parent = getAtPath(document, entry.parentPath)?.node;
+            if (!parent || !entry.edge) return;
+            const collection = entry.edge.type === "children" ? parent.children : parent.stuckChildren;
+            if (Array.isArray(collection)) collection.splice(entry.edge.index, 1);
+            selectedPath = entry.parentPath;
+        }
+        commit(document);
+    }
+
+    function updateProperty(event) {
+        const entry = selectedEntry();
+        if (!entry || !event.target.dataset.property) return;
+        const node = entry.node;
+        const get = id => Number($(id).value);
+        const num = Number(event.target.value);
+        if (!Number.isFinite(num)) return renderProperties();
+        const property = event.target.dataset.property;
+        if (property === "position") {
+            node.grabPos = [get("forgePositionX"), get("forgePositionY"), get("forgePositionZ")];
+        } else if (property === "rotation") {
+            node.grabRot = rotationQuaternion(get("forgeRotationX"), get("forgeRotationY"), get("forgeRotationZ"));
+        } else {
+            const key = ({ scale: "scaleModifier", hue: "colorHue", saturation: "colorSaturation", state: "state", ammo: "ammo" })[property];
+            if (key) node[key] = Math.round(num);
+        }
+        const copy = JSON.parse(JSON.stringify(documentValue));
+        const target = getAtPath(copy, entry.path)?.node;
+        if (target) {
+            if (property === "position") target.grabPos = node.grabPos;
+            else if (property === "rotation") target.grabRot = node.grabRot;
+            else {
+                const key = ({ scale: "scaleModifier", hue: "colorHue", saturation: "colorSaturation", state: "state", ammo: "ammo" })[property];
+                if (key) target[key] = node[key];
+            }
+        }
+        commit(copy, false);
+        preview?.syncNode?.(node);
+    }
+
+    function render(document) {
+        rendering = true;
+        documentValue = document && typeof document === "object" ? document : {};
+        const entries = entriesFor(documentValue);
+        if (!entries.some(entry => entry.path === selectedPath)) selectedPath = entries[0]?.path || "root";
+        renderCatalog();
+        renderHierarchy();
+        renderProperties();
+        preview?.setOnSelect?.(path => {
+            if (path) choose(path);
+        });
+        preview?.setOnChange?.((updatedDocument, path, node) => {
+            if (!path || !node) return;
+            documentValue = updatedDocument;
+            const entry = selectedEntry();
+            if (entry?.path === path) renderProperties();
+            if (typeof onChange === "function") onChange(documentValue, false);
+        });
+        rendering = false;
+    }
+
+    async function loadCatalog() {
+        try {
+            const response = await fetch("/static/item_catalog.tsv", { cache: "force-cache" });
+            if (!response.ok) throw new Error("Catalogue unavailable");
+            const text = await response.text();
+            catalog = text.split(/\r?\n/).map(line => {
+                const [id, name] = line.split("|");
+                return id && name ? { id, name, category: categoryFor(id, name) } : null;
+            }).filter(Boolean);
+        } catch (_) {
+            catalog = [
+                { id: "item_backpack", name: "Backpack", category: "Bags & Gadgets" },
+                { id: "item_crate", name: "Crate", category: "Construction" },
+                { id: "item_apple", name: "Apple", category: "Consumables" },
+                { id: "item_revolver", name: "Revolver", category: "Weapons" },
+                { id: "item_fish_salmon", name: "Salmon", category: "Fishing" }
+            ];
+        }
+        catalogById.clear();
+        catalog.forEach(item => catalogById.set(item.id, item));
+        const select = $("forgeCatalogCategory");
+        select.replaceChildren(new Option("All categories", ""));
+        CATEGORIES.forEach(category => select.append(new Option(category, category)));
+        renderCatalog();
+    }
+
+    $("forgeCatalogSearch").addEventListener("input", renderCatalog);
+    $("forgeCatalogCategory").addEventListener("change", renderCatalog);
+    $("forgeSetRootButton").addEventListener("click", addRoot);
+    $("forgeAddChildButton").addEventListener("click", addChild);
+    $("forgeDeleteNodeButton").addEventListener("click", deleteSelected);
+    $("forgePositionX").addEventListener("change", updateProperty);
+    $("forgePositionY").addEventListener("change", updateProperty);
+    $("forgePositionZ").addEventListener("change", updateProperty);
+    $("forgeRotationX").addEventListener("change", updateProperty);
+    $("forgeRotationY").addEventListener("change", updateProperty);
+    $("forgeRotationZ").addEventListener("change", updateProperty);
+    $("forgeScaleModifier").addEventListener("change", updateProperty);
+    $("forgeColorHue").addEventListener("change", updateProperty);
+    $("forgeColorSaturation").addEventListener("change", updateProperty);
+    $("forgeState").addEventListener("change", updateProperty);
+    $("forgeAmmo").addEventListener("change", updateProperty);
+    $("forgeModeMove").addEventListener("click", () => preview?.setMode?.("translate"));
+    $("forgeModeRotate").addEventListener("click", () => preview?.setMode?.("rotate"));
+    $("forgeModeScale").addEventListener("click", () => preview?.setMode?.("scale"));
+    $("forgeFrameButton").addEventListener("click", () => preview?.frameAll?.());
+    $("forgeResetViewButton").addEventListener("click", () => preview?.reset?.());
+    $("forgeCatalogList").addEventListener("keydown", event => {
+        if (event.key === "Enter" && event.target.dataset.itemId) {
+            selectCatalog(event.target.dataset.itemId);
+            addChild();
+        }
+    });
+    void loadCatalog();
+
+    return {
+        render,
+        refresh() { render(documentValue); },
+        select(path) { choose(path); },
+        getDocument() { return documentValue; }
+    };
+}
