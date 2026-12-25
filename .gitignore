@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+/data/*
+/logs/*
+!data/.gitkeep
+!logs/.gitkeep
+android-app/.gradle/
+android-app/**/build/
+android-app/local.properties
+android-app/signing/
+out/
+.DS_Store

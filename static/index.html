@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101713">
+<title>HamburburBox</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="HamburburBox home"><span class="brand-mark">HB</span><span><b>HamburburBox</b><small>BUILD · SHARE · DELIVER</small></span></a>
+  <div class="top-actions"><span id="serviceStatus" class="status-pill"><i></i> Connecting</span><a class="top-link" href="/logs" target="_blank" rel="noopener">Live logs <span>↗</span></a><button id="logoutButton" class="button button-quiet" hidden>Sign out</button></div>
+</header>
+
+<section id="authView" class="auth-layout">
+  <div class="hero-copy">
+    <div class="eyebrow">YOUR CREATION WORKSHOP</div>
+    <h1>Make a little<br><em>impossible.</em></h1>
+    <p>Design Animal Company inventions, keep your builds together, remix community creations and prepare courier packages.</p>
+    <div class="hero-points"><span>✦ Browser-based Forge</span><span>✦ Your own Workshop</span><span>✦ Live diagnostics</span></div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-tabs"><button id="loginTab" class="active">Sign in</button><button id="registerTab">Create account</button></div>
+    <form id="authForm">
+      <label>Username<input id="authUsername" autocomplete="username" minlength="3" maxlength="24" required placeholder="Your username"></label>
+      <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+      <button id="authSubmit" class="button button-primary full">Sign in <span>→</span></button>
+      <p id="authError" class="form-error"></p>
+    </form>
+    <p class="fine-print">Accounts are stored on this HamburburBox server. Use a unique password.</p>
+  </div>
+</section>
+
+<main id="appView" hidden>
+  <section class="welcome-row"><div><div class="eyebrow">CREATOR SPACE</div><h1>Hey, <span id="welcomeName">builder</span>.</h1><p>Your next build starts here.</p></div><div class="welcome-actions"><button class="button button-secondary" data-go="workshop">Explore Workshop</button><button class="button button-primary" data-go="forge">Open Forge <span>↗</span></button></div></section>
+  <nav class="main-nav" aria-label="Main navigation">
+    <button class="nav-tab active" data-tab="forge"><span>◇</span> Forge</button>
+    <button class="nav-tab" data-tab="workshop"><span>▦</span> Workshop</button>
+    <button class="nav-tab" data-tab="courier"><span>➜</span> Courier</button>
+    <button class="nav-tab" data-tab="helper"><span>✳</span> Helper</button>
+    <button class="nav-tab" data-tab="account"><span>◉</span> Account</button>
+  </nav>
+
+  <section id="forgePanel" class="tab-panel">
+    <div class="section-heading"><div><div class="eyebrow">01 / CREATE</div><h2>Forge</h2><p>Import a game invention or an editor workspace and inspect its structure.</p></div><div class="heading-actions"><button id="newForgeButton" class="button button-secondary">New import</button><button id="saveForgeButton" class="button button-primary">Save build</button></div></div>
+    <div class="forge-layout">
+      <aside class="panel forge-controls">
+        <div class="panel-title"><span>BUILD FILE</span><span class="tiny-tag">JSON</span></div>
+        <input id="forgeFile" type="file" accept=".json,application/json" hidden>
+        <button id="importForgeButton" class="upload-drop"><span class="upload-icon">↑</span><b>Import invention</b><small>Goop invention or workspace JSON · max 5 MiB</small></button>
+        <div class="field-stack"><label>Build title<input id="forgeTitle" maxlength="80" placeholder="Untitled invention"></label><label>Description<textarea id="forgeDescription" rows="3" maxlength="1200" placeholder="What does this build do?"></textarea></label><label>Tags <small>up to 5, separated by commas</small><input id="forgeTags" placeholder="vehicle, robot, tool"></label><label>Visibility<select id="forgeVisibility"><option value="private">Private · only me</option><option value="unlisted">Unlisted · link only</option><option value="public">Public · Workshop</option></select></label></div>
+        <div class="forge-meta"><span id="forgeValidation" class="validation muted">No file loaded</span><span id="forgeSize">0 KB</span></div>
+        <button id="validateForgeButton" class="button button-secondary full">Validate JSON</button>
+        <div class="hint-card"><b>Compatible formats</b><p>Game invention JSON with an <code>itemID</code> root, <code>rootItem</code>, or a workspace with <code>documents[].root</code>.</p></div>
+      </aside>
+      <section class="panel viewport-panel">
+        <div class="viewport-toolbar"><div><b>Scene preview</b><span id="sceneCount">No item loaded</span></div><div class="viewport-tools"><button id="frameSceneButton" title="Frame scene">⌗</button><button id="resetSceneButton" title="Reset view">↺</button></div></div>
+        <div id="sceneViewport" class="scene-viewport"><div class="scene-empty"><div class="empty-glyph">◇</div><b>Your scene goes here</b><span>Import a supported invention JSON to preview its item hierarchy.</span></div></div>
+        <div class="viewport-footer"><span><i class="dot dot-green"></i> Structural preview</span><span>Drag to orbit · Scroll to zoom</span></div>
+        <div class="hierarchy-wrap"><div class="panel-title"><span>HIERARCHY</span><span id="hierarchyCount" class="muted">0 items</span></div><div id="hierarchyTree" class="hierarchy-tree"><span class="muted">Nothing selected</span></div></div>
+      </section>
+      <aside class="panel source-panel"><div class="panel-title"><span>RAW JSON</span><span class="tiny-tag">EDITABLE</span></div><textarea id="forgeJson" spellcheck="false" placeholder="Import a valid invention JSON file or paste it here…"></textarea><div class="source-footer"><span>Changes are saved to your build.</span><button id="formatJsonButton" class="text-button">Format JSON</button></div></aside>
+    </div>
+    <p class="notice-line">The preview currently uses generic shapes to display the item tree. Exact Animal Company models and in-game physics require the matching game model assets.</p>
+  </section>
+
+  <section id="workshopPanel" class="tab-panel" hidden>
+    <div class="section-heading"><div><div class="eyebrow">02 / DISCOVER</div><h2>Workshop</h2><p>Find community builds or keep working on your own creations.</p></div><button id="refreshWorkshopButton" class="button button-secondary">↻ Refresh</button></div>
+    <div class="workshop-toolbar"><div class="search-box"><span>⌕</span><input id="workshopSearch" placeholder="Search inventions, creators or tags…"><kbd>↵</kbd></div><div class="segmented"><button id="discoverTab" class="active">Discover</button><button id="myWorkshopTab">My Workshop</button></div></div>
+    <div id="workshopStatus" class="inline-status">Loading Workshop…</div>
+    <div id="workshopGrid" class="build-grid"></div>
+  </section>
+
+  <section id="courierPanel" class="tab-panel" hidden>
+    <div class="section-heading"><div><div class="eyebrow">03 / PACKAGE</div><h2>Courier</h2><p>Create a protected claim for one of your saved inventions.</p></div><span class="tiny-tag">BETA</span></div>
+    <div class="courier-layout">
+      <div class="panel courier-form"><div class="panel-title"><span>NEW PACKAGE</span><span>01</span></div><label>Invention<select id="courierInvention"><option value="">Load your builds first</option></select></label><label>Recipient's full in-game name<input id="courierRecipient" maxlength="48" placeholder="Exact player display name"></label><button id="createCourierButton" class="button button-primary full">Create package <span>→</span></button><div id="courierPinCard" class="pin-card" hidden><small>PACKAGE ID</small><strong id="courierOrderId" class="order-code">--------------------</strong><button id="copyCourierOrderId" class="button button-secondary full">Copy package ID</button><small>ONE-TIME CLAIM PIN</small><strong id="courierPin">----</strong><p>Share both values privately with the recipient. The PIN can only be used once.</p><button id="copyCourierPin" class="button button-secondary full">Copy PIN</button></div><div class="claim-box"><div class="panel-title"><span>CLAIM A PACKAGE</span><span class="tiny-tag">RECIPIENT</span></div><label>Package ID<input id="claimOrderId" maxlength="20" placeholder="Package ID"></label><label>Four-digit PIN<input id="claimPin" inputmode="numeric" maxlength="4" placeholder="1234"></label><label>Your exact in-game name<input id="claimGameName" maxlength="48" placeholder="Full display name"></label><button id="claimCourierButton" class="button button-secondary full">Claim package</button></div></div>
+      <div class="panel courier-list-panel"><div class="panel-title"><span>YOUR PACKAGES</span><button id="refreshCourierButton" class="text-button">Refresh</button></div><div id="courierOrders" class="order-list"><div class="empty-state">No courier packages yet.</div></div></div>
+    </div>
+    <p class="notice-line">This release handles protected package claims and returns the original JSON. It does not yet connect to a live Animal Company courier or confirm an in-game spawn.</p>
+  </section>
+
+  <section id="helperPanel" class="tab-panel" hidden>
+    <div class="section-heading"><div><div class="eyebrow">04 / ASSIST</div><h2>Helper</h2><p>Ask about Forge, Workshop, JSON imports or Courier orders.</p></div><span id="helperMode" class="tiny-tag">LOCAL FALLBACK</span></div>
+    <div class="panel chat-panel"><div id="chatMessages" class="chat-messages"><div class="chat-message assistant"><span class="chat-avatar">HB</span><div><b>HamburburBox Helper</b><p>Yo! I can help with importing builds, Workshop sharing and courier claims. Configure a local Ollama model in <code>.env</code> for full AI answers.</p></div></div></div><form id="chatForm" class="chat-compose"><input id="chatInput" maxlength="4000" placeholder="Ask HamburburBox…" autocomplete="off"><button class="button button-primary" type="submit">Send ↗</button></form></div>
+    <p class="notice-line">AI replies use Ollama on your own machine when configured. Without it, Helper uses built-in answers; no cloud AI account is required.</p>
+  </section>
+
+  <section id="accountPanel" class="tab-panel" hidden>
+    <div class="section-heading"><div><div class="eyebrow">05 / PROFILE</div><h2>Account</h2><p>Your account settings and Discord connection.</p></div></div>
+    <div class="account-grid"><div class="panel account-card"><div class="avatar" id="accountAvatar">B</div><h3 id="accountUsername">Builder</h3><span class="muted">HamburburBox account</span><div class="account-info"><span>Account created</span><b id="accountCreated">—</b></div></div>
+    <div class="panel account-card"><div class="panel-title"><span>DISCORD LINK</span><span id="discordStatus" class="tiny-tag">NOT LINKED</span></div><p>Link your Discord account to use the HamburburBox helper commands.</p><button id="generateDiscordCode" class="button button-secondary">Generate 8-digit code</button><div id="discordCodeBox" class="code-box" hidden><strong id="discordCode">00000000</strong><small>Expires in 5 minutes. In Discord, use <code>/connect CODE</code>.</small></div><p class="muted small">The Discord helper only reads slash-command interactions. It does not monitor ordinary server messages or DMs.</p></div></div>
+  </section>
+</main>
+<div id="toastHost" class="toast-host" aria-live="polite"></div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

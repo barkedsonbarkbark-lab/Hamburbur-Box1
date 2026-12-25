@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101713"><title>HamburburBox · Live Logs</title><link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="logs-body">
+<header class="topbar"><a class="brand" href="/"><span class="brand-mark">HB</span><span><b>HamburburBox</b><small>LIVE DIAGNOSTICS</small></span></a><div class="top-actions"><span id="streamStatus" class="status-pill"><i></i> Connecting</span><a class="top-link" href="/">← Dashboard</a></div></header>
+<main class="logs-page"><div class="section-heading"><div><div class="eyebrow">TESTING / TELEMETRY</div><h1>Live logs</h1><p>Application, Workshop, Courier, Helper and Discord bot events.</p></div><div class="heading-actions"><button id="pauseLogs" class="button button-secondary">Pause stream</button><button id="clearLogs" class="button button-secondary">Clear view</button><button id="downloadLogs" class="button button-primary">Export .txt ↓</button></div></div>
+<div class="log-toolbar"><div class="log-filters"><button class="filter-chip active" data-level="ALL">All events</button><button class="filter-chip" data-level="INFO">Info</button><button class="filter-chip" data-level="WARNING">Warnings</button><button class="filter-chip" data-level="ERROR">Errors</button></div><label class="toggle-label"><input id="autoScroll" type="checkbox" checked> Auto-scroll</label><span id="logCount" class="muted">0 events</span></div>
+<div id="logConsole" class="log-console"><div class="log-wait">Waiting for HamburburBox events…</div></div><div class="logs-footer"><span><i class="dot dot-green"></i> Logs stream from the local database</span><span>Administrator-only · <code>GET /api/logs/stream</code></span></div>
+</main><script type="module" src="/static/logs.js"></script>
+</body></html>
