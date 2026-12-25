@@ -366,10 +366,10 @@ $('formatJsonButton').onclick = () => { try { $('forgeJson').value = JSON.string
 $('saveForgeButton').onclick = saveForge;
 $('downloadForgeButton').onclick = () => {
     try {
-        const document = parseForge();
-        const blob = new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' });
+        const invention = parseForge();
+        const blob = new Blob([JSON.stringify(invention, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
+        const link = window.document.createElement('a');
         link.href = url;
         link.download = ($('forgeTitle').value.trim() || 'invention').replace(/[^A-Za-z0-9_-]+/g, '_') + '.json';
         link.click();
