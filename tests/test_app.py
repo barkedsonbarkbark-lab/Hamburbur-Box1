@@ -73,6 +73,53 @@ class HamburburBoxTests(unittest.TestCase):
         })
         self.assertEqual(locked.status_code, 429)
 
+    def test_courier_delivery_upload_is_queued(self):
+        import io
+        response = self.client.post(
+            "/api/courier/deliveries",
+            data={
+                "invention": (io.BytesIO(b'{"rootItem":{"itemID":"item_crate"}}'), "crate.json"),
+                "recipient": "Test Recipient",
+                "roomCode": "PRIVATE42",
+                "returnRoom": "BURGERBOT",
+                "confirmed": "1",
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 202, response.get_json())
+        delivery = response.get_json()["delivery"]
+        self.assertEqual(delivery["recipient"], "Test Recipient")
+        self.assertEqual(delivery["targetRoom"], "PRIVATE42")
+        self.assertEqual(delivery["returnRoom"], "BURGERBOT")
+        self.assertEqual(delivery["status"], "queued")
+        listed = self.client.get("/api/courier/deliveries")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(len(listed.get_json()["deliveries"]), 1)
+
+    def test_courier_delivery_rejects_invalid_json_and_missing_consent(self):
+        import io
+        invalid = self.client.post(
+            "/api/courier/deliveries",
+            data={
+                "invention": (io.BytesIO(b'{"notAnInvention":true}'), "bad.json"),
+                "recipient": "Test Recipient",
+                "roomCode": "ROOM1",
+                "confirmed": "1",
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(invalid.status_code, 400)
+        no_consent = self.client.post(
+            "/api/courier/deliveries",
+            data={
+                "invention": (io.BytesIO(b'{"itemID":"item_crate"}'), "crate.json"),
+                "recipient": "Test Recipient",
+                "roomCode": "ROOM1",
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(no_consent.status_code, 400)
+
     def test_invalid_game_json_is_rejected(self):
         response = self.client.post("/api/inventions", json={"title": "Bad", "document": {"hello": "world"}})
         self.assertEqual(response.status_code, 400)
