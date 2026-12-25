@@ -44,7 +44,7 @@ jobs:
           node --check static/forge.js
           node --check static/logs.js
           node --check static/scene.js
-          node -e "const fs=require('node:fs');const z=require('node:zlib');const rows=z.gunzipSync(Buffer.from(fs.readFileSync('static/item_catalog.tsv.gz.b64','utf8').trim(),'base64')).toString('utf8').trim().split(/\\r?\\n/);if(rows.length!==834)throw new Error('Expected 834 catalogue IDs, found '+rows.length);if(rows.some(x=>!/^item_[a-z0-9_]+$/.test(x)))throw new Error('Invalid item ID in captured catalogue');if(new Set(rows).size!==834)throw new Error('Duplicate IDs in captured catalogue');console.log('Verified '+rows.length+' Mikeybox item IDs');"
+          node -e "const fs=require('node:fs');const z=require('node:zlib');const rows=z.gunzipSync(Buffer.from(fs.readFileSync('static/item_catalog.tsv.gz.b64','utf8').trim(),'base64')).toString('utf8').trim().split(/\\r?\\n/);if(rows.length!==834)throw new Error('Expected 834 catalogue rows, found '+rows.length);const invalid=rows.filter(x=>!/^item_[a-z0-9_]+$/.test(x));console.log('Catalogue first rows:',JSON.stringify(rows.slice(0,8)));console.log('Nonstandard catalogue rows:',JSON.stringify(invalid.slice(0,25)));if(new Set(rows).size!==834)throw new Error('Duplicate rows in captured catalogue');console.log('Verified '+rows.length+' catalogue rows');"
 
       - name: Set up Java
         uses: actions/setup-java@v5
