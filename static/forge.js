@@ -225,12 +225,14 @@ export function createForgeEditor({ onChange, preview }) {
     function renderContents(entry) {
         const list = $("forgeContentsList");
         const button = $("forgeAddContentButton");
+        const fileInput = $("forgeContentFile");
         const note = $("forgeContentsNote");
         if (!list || !button || !note) return;
         list.replaceChildren();
         const node = entry?.node;
         const supported = !!node && canStoreContents(node.itemID);
         button.disabled = !supported;
+        if (fileInput) fileInput.disabled = !supported;
         note.textContent = !node ? "Select an item to inspect its stored contents."
             : !supported ? "This item is not a supported storage container in this editor."
             : "Stored items are kept in the game's children array, separate from attached parts.";
