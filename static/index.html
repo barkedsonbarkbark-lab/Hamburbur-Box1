@@ -17,10 +17,10 @@
 
 <section id="authView" class="auth-layout">
   <div class="hero-copy">
-    <div class="eyebrow">YOUR CREATION WORKSHOP</div>
-    <h1>Make a little<br><em>impossible.</em></h1>
-    <p>Design Animal Company inventions, keep your builds together, remix community creations and prepare courier packages.</p>
-    <div class="hero-points"><span>✦ Browser-based Forge</span><span>✦ Your own Workshop</span><span>✦ Live diagnostics</span></div>
+    <div class="eyebrow">ANIMAL COMPANY BUILDS</div>
+    <h1>HamburburBox<br><em>Forge.</em></h1>
+    <p>Build and edit inventions, keep your files together, and share your best creations with the community.</p>
+    <div class="hero-points"><span>Forge</span><span>Workshop</span><span>Courier</span></div>
   </div>
   <div class="auth-card">
     <div class="auth-tabs"><button id="loginTab" class="active">Sign in</button><button id="registerTab">Create account</button></div>
@@ -115,6 +115,13 @@
               <label>Y<input id="forgeRotationY" type="number" step="1" data-property="rotation" disabled></label>
               <label>Z<input id="forgeRotationZ" type="number" step="1" data-property="rotation" disabled></label>
             </div>
+          </div>
+          <div class="forge-property-group forge-contents-group">
+            <h4>Stored contents</h4>
+            <div id="forgeContentsList" class="forge-contents-list"><div class="forge-contents-empty">Select a container item.</div></div>
+            <input id="forgeContentFile" type="file" accept=".json,application/json" hidden>
+            <button id="forgeAddContentButton" class="button button-secondary full" disabled>Put JSON inside</button>
+            <p id="forgeContentsNote" class="forge-contents-note">Select an item to inspect its stored contents.</p>
           </div>
           <div class="forge-property-group">
             <h4>Game values</h4>
