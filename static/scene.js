@@ -246,7 +246,7 @@ export function createPreview(container) {
             }
         }
         const selected = objectByPath.get(selectedPath);
-        if (transform && selected) {
+        if (transform && selected?.edge) {
             transform.attach(selected.group);
             transform.setMode(mode);
             transform.setSpace('local');
